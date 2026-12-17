@@ -1,0 +1,4260 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Analisis Eksploratif Data Kesehatan Daerah</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --sw: 248px;
+      --hh: 64px;
+      --bg: #070b14;
+      --bg2: #0f172a;
+      --bg3: #1e293b;
+      --sbg: #04070e;
+      --sbg-grad: linear-gradient(180deg, #090e1a 0%, #030509 100%);
+      --sa: rgba(59, 130, 246, 0.18);
+      --sa-text: #93c5fd;
+      --hbg: rgba(15, 23, 42, 0.88);
+      --tx: #f8fafc;
+      --tx2: #94a3b8;
+      --ts: #64748b;
+      --tsa: #ffffff;
+      --bd: #1e293b;
+      --bd-light: #162032;
+      --sh: 0 2px 4px rgba(0, 0, 0, .3);
+      --sh2: 0 12px 28px rgba(0, 0, 0, .5);
+      --sh-card: 0 4px 24px -2px rgba(0, 0, 0, 0.4);
+      --r: 14px;
+      --r-sm: 8px;
+      --tr: .22s cubic-bezier(0.4, 0, 0.2, 1);
+      --cM: #d97706;
+      --cT: #7c3aed;
+      --cD: #dc2626;
+      --cH: #0284c7;
+      --cP: #059669;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--tx);
+      transition: background var(--tr), color var(--tr);
+      overflow-x: hidden;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* SMOOTH KEYFRAMES */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes pulseLive {
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      50% {
+        transform: scale(1.2);
+        opacity: 0.6;
+      }
+    }
+
+    @keyframes subtleFloat {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-3px);
+      }
+    }
+
+    section.on,
+    .tp.on {
+      animation: fadeInUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* SIDEBAR */
+    .sb {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: var(--sw);
+      height: 100vh;
+      background: var(--sbg-grad);
+      z-index: 1000;
+      transition: transform var(--tr);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .sb.hide {
+      transform: translateX(-100%);
+    }
+
+    .sb-top {
+      padding: 18px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sb-top .ico {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 17px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .sb-top h3 {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      color: #fff;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      line-height: 1.2;
+    }
+
+    .sb-top small {
+      color: var(--ts);
+      font-size: 10.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .sb-top small::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+      animation: pulseLive 2s infinite ease-in-out;
+    }
+
+    .sb-nav {
+      flex: 1;
+      padding: 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .sb-nav a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      color: var(--ts);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all var(--tr);
+      position: relative;
+    }
+
+    .sb-nav a:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      transform: translateX(2px);
+    }
+
+    .sb-nav a.on {
+      background: var(--sa);
+      color: var(--sa-text);
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.22);
+    }
+
+    .sb-nav a.on::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 25%;
+      bottom: 25%;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: #3b82f6;
+    }
+
+    .sb-nav a i {
+      width: 18px;
+      text-align: center;
+      font-size: 13.5px;
+      transition: transform var(--tr);
+    }
+
+    .sb-nav a:hover i {
+      transform: scale(1.1);
+    }
+
+    /* HEADER */
+    .hd {
+      position: fixed;
+      top: 0;
+      left: var(--sw);
+      right: 0;
+      height: var(--hh);
+      background: var(--hbg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--bd);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 999;
+      transition: left var(--tr), background var(--tr);
+    }
+
+    .hd.fw {
+      left: 0;
+    }
+
+    .hl {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hm {
+      display: none;
+      cursor: pointer;
+      font-size: 17px;
+      color: var(--tx);
+      background: var(--bg2);
+      border: 1px solid var(--bd);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--tr);
+    }
+
+    .hm:hover {
+      border-color: #3b82f6;
+      color: #3b82f6;
+    }
+
+    .ht h1 {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      line-height: 1.25;
+      color: var(--tx);
+    }
+
+    .ht p {
+      font-size: 11px;
+      color: var(--tx2);
+      font-weight: 500;
+      margin-top: 1px;
+    }
+
+    .hr {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sel {
+      padding: 7px 12px;
+      border: 1px solid var(--bd);
+      border-radius: 9px;
+      background: var(--bg2);
+      color: var(--tx);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      transition: all var(--tr);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      font-family: inherit;
+    }
+
+    .sel:hover,
+    .sel:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+    }
+
+    .btn {
+      padding: 7px 14px;
+      border: none;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all var(--tr);
+      font-weight: 600;
+      font-family: inherit;
+      line-height: 1;
+    }
+
+    .bs {
+      background: var(--bg2);
+      border: 1px solid var(--bd);
+      color: var(--tx);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .bs:hover {
+      background: var(--bg3);
+      border-color: #cbd5e1;
+      transform: translateY(-1px);
+    }
+
+    .bp {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .bp:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+      opacity: 0.96;
+    }
+
+    .bg {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .bg:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.38);
+    }
+
+    .bt {
+      background: var(--bg2);
+      border: 1px solid var(--bd);
+      color: var(--tx);
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      justify-content: center;
+      border-radius: 9px;
+      transition: all var(--tr);
+    }
+
+    .bt:hover {
+      border-color: #3b82f6;
+      color: #3b82f6;
+      transform: rotate(15deg);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+
+    /* MAIN CONTAINER */
+    .mn {
+      margin-left: var(--sw);
+      margin-top: var(--hh);
+      padding: 22px 24px;
+      transition: margin-left var(--tr);
+      min-height: calc(100vh - var(--hh));
+    }
+
+    .mn.fw {
+      margin-left: 0;
+    }
+
+    section {
+      display: none;
+    }
+
+    section.on {
+      display: block;
+    }
+
+    /* KPI CARDS (MODERN METRIC CARDS) */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr));
+      max-width: calc(var(--n, 5) * 340px + (var(--n, 5) - 1) * 16px);
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .kpi {
+      --c1: #3b82f6;
+      --c2: #60a5fa;
+      background: var(--bg2);
+      border: 1px solid var(--bd);
+      border-radius: 18px;
+      padding: 18px 18px 16px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform .28s cubic-bezier(.4, 0, .2, 1), box-shadow .28s;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -12px rgba(15, 23, 42, .12);
+      animation: kpiIn .55s both cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .kpi:nth-child(2) {
+      animation-delay: .06s
+    }
+
+    .kpi:nth-child(3) {
+      animation-delay: .12s
+    }
+
+    .kpi:nth-child(4) {
+      animation-delay: .18s
+    }
+
+    .kpi:nth-child(5) {
+      animation-delay: .24s
+    }
+
+    @keyframes kpiIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px)
+      }
+
+      to {
+        opacity: 1;
+        transform: none
+      }
+    }
+
+    .kpi::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--c1), var(--c2));
+    }
+
+    .kpi::after {
+      content: '';
+      position: absolute;
+      top: -60px;
+      right: -60px;
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--c2) 0%, transparent 70%);
+      opacity: .13;
+      pointer-events: none;
+    }
+
+    .kpi:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 2px 4px rgba(15, 23, 42, .05), 0 22px 38px -16px var(--c1);
+    }
+
+    .kpi .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .kpi .ic {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--c1), var(--c2));
+      box-shadow: 0 8px 16px -6px var(--c1);
+    }
+
+    .kpi .kpi-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+      color: var(--c1);
+      background: color-mix(in srgb, var(--c1) 11%, transparent);
+      padding: 4px 9px;
+      border-radius: 20px;
+    }
+
+    .kpi h4 {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--tx2);
+      margin-bottom: 4px;
+      line-height: 1.3;
+      min-height: 31px;
+    }
+
+    .kpi .vl {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, var(--c1), var(--c2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .kpi .su {
+      font-size: 11px;
+      color: var(--tx2);
+      margin-top: 6px;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .kpi .kbar {
+      height: 7px;
+      border-radius: 10px;
+      background: color-mix(in srgb, var(--c1) 14%, transparent);
+      margin-top: 14px;
+      overflow: hidden;
+    }
+
+    .kpi .kbar span {
+      display: block;
+      height: 100%;
+      border-radius: 10px;
+      background: linear-gradient(90deg, var(--c1), var(--c2));
+      animation: kGrow 1.1s .25s both cubic-bezier(.2, .8, .2, 1);
+    }
+
+    @keyframes kGrow {
+      from {
+        width: 0
+      }
+    }
+
+    .kpi .kcap {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--tx2);
+    }
+
+    .kpi .kcap b {
+      color: var(--c1);
+      font-weight: 700
+    }
+
+    @media (max-width: 1360px) {
+      .kpi-row {
+        grid-template-columns: repeat(var(--n3, 3), minmax(0, 1fr))
+      }
+    }
+
+    /* STANDARD CARDS */
+    .cd {
+      background: var(--bg2);
+      border-radius: var(--r);
+      box-shadow: var(--sh-card);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      transition: all var(--tr);
+      position: relative;
+      border: 1px solid var(--bd);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cd:hover {
+      box-shadow: var(--sh2);
+      border-color: rgba(59, 130, 246, 0.25);
+      transform: translateY(-2px);
+    }
+
+    .cd-h {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--bd-light);
+    }
+
+    .cd-h h3 {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--tx);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -0.2px;
+    }
+
+    .cd-h h3 .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    .bdg {
+      font-size: 9.5px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      color: #fff;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .cact {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .cact button {
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      border-radius: 8px;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--tx2);
+      font-size: 11px;
+      transition: all var(--tr);
+    }
+
+    .cact button:hover {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(37, 99, 235, 0.3);
+    }
+
+    .cact .sel-vt {
+      padding: 3px 9px;
+      border: 1px solid var(--bd);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--tx);
+      font-size: 11px;
+      cursor: pointer;
+      outline: none;
+      transition: all var(--tr);
+      font-family: inherit;
+      font-weight: 600;
+      height: 28px;
+    }
+
+    .cact .sel-vt:hover,
+    .cact .sel-vt:focus {
+      border-color: #3b82f6;
+      color: #2563eb;
+      background: var(--bg2);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+
+    /* UNIFORM VISUALIZATION GRID */
+    .v-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .v-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .c-box {
+      height: 280px;
+      position: relative;
+      width: 100%;
+    }
+
+    .c-box-sm {
+      height: 230px;
+      position: relative;
+      width: 100%;
+    }
+
+    /* TABLE SYSTEM */
+    .tw {
+      overflow-x: auto;
+    }
+
+    .tbl-scroll {
+      max-height: 280px;
+      overflow-y: auto;
+      overflow-x: auto;
+      border: 1px solid var(--bd);
+      border-radius: 12px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    .dt {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 12px;
+    }
+
+    .dt th {
+      position: sticky;
+      top: 0;
+      background: var(--bg);
+      backdrop-filter: blur(8px);
+      padding: 11px 14px;
+      text-align: left;
+      font-weight: 700;
+      color: var(--tx2);
+      border-bottom: 2px solid var(--bd);
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      z-index: 2;
+      transition: color 0.15s;
+    }
+
+    .dt th:hover {
+      color: #2563eb;
+    }
+
+    .dt td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--bd);
+      color: var(--tx);
+      transition: background 0.15s;
+    }
+
+    .dt tr:last-child td {
+      border-bottom: none;
+    }
+
+    .dt tr:hover td {
+      background: rgba(59, 130, 246, 0.04);
+    }
+
+    .pb {
+      background: var(--bg3);
+      border-radius: 9999px;
+      height: 7px;
+      overflow: hidden;
+      min-width: 55px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .pf {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .si {
+      padding: 7px 14px;
+      border: 1px solid var(--bd);
+      border-radius: 9px;
+      font-size: 12px;
+      width: 220px;
+      max-width: 100%;
+      background: var(--bg2);
+      color: var(--tx);
+      outline: none;
+      transition: all var(--tr);
+      font-family: inherit;
+    }
+
+    .si:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+    }
+
+    .pagi {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+      justify-content: flex-end;
+    }
+
+    .pagi button {
+      padding: 6px 12px;
+      border: 1px solid var(--bd);
+      border-radius: 8px;
+      background: var(--bg2);
+      color: var(--tx);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      transition: all var(--tr);
+      font-family: inherit;
+    }
+
+    .pagi button:not(:disabled):hover {
+      border-color: #3b82f6;
+      color: #3b82f6;
+      background: var(--bg);
+    }
+
+    .pagi button:disabled {
+      opacity: .35;
+      cursor: default;
+    }
+
+    .pagi span {
+      font-size: 11.5px;
+      color: var(--tx2);
+      font-weight: 500;
+    }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      background: var(--bg2);
+      border: 1px solid var(--bd);
+      border-radius: 14px;
+      padding: 6px;
+      flex-wrap: wrap;
+      box-shadow: var(--sh);
+    }
+
+    .tab {
+      padding: 9px 18px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      background: transparent;
+      color: var(--tx2);
+      transition: all var(--tr);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: inherit;
+    }
+
+    .tab .ticon {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7);
+    }
+
+    .tab.on {
+      background: var(--bg);
+      color: var(--tx);
+      border-color: var(--bd);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      font-weight: 700;
+      transform: translateY(-1px);
+    }
+
+    .tab:hover:not(.on) {
+      color: var(--tx);
+      background: var(--bg);
+    }
+
+    .tp {
+      display: none;
+    }
+
+    .tp.on {
+      display: block;
+    }
+
+    /* SUMMARY CARDS (DASHBOARD) */
+    .g2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .smc {
+      background: var(--bg2);
+      border-radius: var(--r);
+      box-shadow: var(--sh-card);
+      padding: 20px 22px;
+      position: relative;
+      border: 1px solid var(--bd);
+      transition: all var(--tr);
+    }
+
+    .smc:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--sh2);
+      border-color: rgba(59, 130, 246, 0.25);
+    }
+
+    .smc h3 {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: -0.2px;
+    }
+
+    .smc .meta {
+      font-size: 10.5px;
+      color: var(--tx2);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 500;
+    }
+
+    .srow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .srow .si2 {
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      border-radius: 12px;
+      padding: 12px 14px;
+      flex: 1;
+      min-width: 85px;
+      text-align: center;
+      transition: all var(--tr);
+    }
+
+    .srow .si2:hover {
+      transform: translateY(-2px);
+      border-color: rgba(59, 130, 246, 0.3);
+    }
+
+    .srow .si2 .n {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--tx);
+      letter-spacing: -0.3px;
+    }
+
+    .srow .si2 .l {
+      font-size: 9.5px;
+      color: var(--tx2);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+      font-weight: 600;
+    }
+
+    .smc .ins {
+      font-size: 12px;
+      color: var(--tx2);
+      line-height: 1.65;
+      padding: 10px 14px;
+      background: var(--bg);
+      border-radius: 10px;
+      border-left: 4px solid;
+    }
+
+    /* FINDINGS */
+    .fnd {
+      background: linear-gradient(135deg, #0b1329 0%, #1e293b 60%, #0f172a 100%);
+      color: #fff;
+      border-radius: var(--r);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 14px 30px -8px rgba(11, 19, 41, 0.4);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .fnd h3 {
+      margin-bottom: 14px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      letter-spacing: -0.2px;
+    }
+
+    .fnd h3 i {
+      color: #f59e0b;
+      filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.4));
+    }
+
+    .fnd li {
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      line-height: 1.7;
+      list-style: none;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .fnd li:last-child {
+      border-bottom: none;
+    }
+
+    .fnd li .num {
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      border-radius: 8px;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+    }
+
+    /* FOOTER */
+    .ft {
+      background: var(--bg2);
+      border-top: 1px solid var(--bd);
+      padding: 20px 24px;
+      border-radius: var(--r);
+      margin-top: 20px;
+      box-shadow: var(--sh);
+    }
+
+    .ft h4 {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .ft p,
+    .ft li {
+      font-size: 11.5px;
+      color: var(--tx2);
+      line-height: 1.75;
+    }
+
+    .ft ul {
+      margin-left: 16px;
+    }
+
+    /* MODAL */
+    .mdl {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, .55);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .mdl.show {
+      display: flex;
+    }
+
+    .mdl-c {
+      background: var(--bg2);
+      border-radius: 18px;
+      padding: 28px;
+      max-width: 580px;
+      width: 90%;
+      max-height: 82vh;
+      overflow-y: auto;
+      color: var(--tx);
+      border: 1px solid var(--bd);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    }
+
+    .mdl-c h2 {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      margin-bottom: 12px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .mdl-c h4 {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      margin: 12px 0 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .mdl-c p,
+    .mdl-c li {
+      font-size: 12px;
+      color: var(--tx2);
+      line-height: 1.75;
+    }
+
+    .mdl-c ul {
+      margin-left: 16px;
+    }
+
+    .mdl-x {
+      float: right;
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: var(--tx2);
+      transition: color var(--tr);
+    }
+
+    .mdl-x:hover {
+      color: var(--tx);
+    }
+
+    /* BANNER HEADER IN VIZ */
+    .vsh {
+      padding: 16px 22px;
+      border-radius: 14px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14.5px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.16);
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .vsh::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -10%;
+      width: 160px;
+      height: 160px;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.2) 0%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .vsh i {
+      font-size: 19px;
+      opacity: 0.95;
+      background: rgba(255, 255, 255, 0.2);
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      backdrop-filter: blur(6px);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
+    }
+
+    .vsh small {
+      font-weight: 400;
+      opacity: 0.9;
+      font-size: 11px;
+      display: block;
+      margin-top: 2px;
+    }
+
+    /* RESPONSIVE */
+    @media(max-width:1024px) {
+      .v-grid-3 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .g2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media(max-width:768px) {
+      .sb {
+        transform: translateX(-100%);
+      }
+
+      .sb.mob {
+        transform: translateX(0);
+      }
+
+      .hd {
+        left: 0;
+        padding: 0 16px;
+      }
+
+      .mn {
+        margin-left: 0;
+        padding: 16px;
+      }
+
+      .hm {
+        display: flex;
+      }
+
+      .v-grid-2,
+      .v-grid-3,
+      .g2 {
+        grid-template-columns: 1fr;
+      }
+
+      .kpi-row {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .ht h1 {
+        font-size: 13.5px;
+      }
+
+      .ht p {
+        display: none;
+      }
+
+      .tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+      }
+    }
+
+    @media(max-width:480px) {
+      .mn {
+        padding: 12px;
+      }
+
+      .kpi-row {
+        grid-template-columns: 1fr;
+      }
+
+      .hr {
+        gap: 6px;
+      }
+
+      .sel {
+        font-size: 11px;
+        padding: 6px 8px;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+
+    .smc .rk+.ins {
+      margin-top: 14px;
+    }
+
+    /* RANKING LIST (SOROTAN) */
+    .smc .rk-t {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+      color: var(--tx2);
+      margin: 14px 0 8px;
+    }
+
+    .smc .rk {
+      display: grid;
+      grid-template-columns: 22px minmax(0, 1.1fr) minmax(0, 1.6fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 0;
+      font-size: 12px;
+    }
+
+    .smc .rk .no {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .smc .rk .nm {
+      font-weight: 600;
+      color: var(--tx);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .smc .rk .bar {
+      height: 8px;
+      border-radius: 8px;
+      background: var(--bd-light);
+      overflow: hidden;
+    }
+
+    .smc .rk .bar span {
+      display: block;
+      height: 100%;
+      border-radius: 8px;
+      animation: kGrow 1s .2s both cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .smc .rk .vv {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      min-width: 44px;
+      text-align: right;
+    }
+
+    /* EXECUTIVE INTRO BANNER */
+    .dash-intro {
+      background: var(--bg2);
+      border: 1px solid var(--bd);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      box-shadow: var(--sh);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .dash-intro::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: linear-gradient(180deg, #3b82f6, #8b5cf6);
+    }
+
+    .dash-intro h2 {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--tx);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dash-intro p {
+      font-size: 12px;
+      color: var(--tx2);
+      line-height: 1.55;
+      max-width: 780px;
+    }
+
+    .dash-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .dash-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 20px;
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      color: var(--tx2);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* GEOSPATIAL / CHOROPLETH MAP */
+    .geo-card {
+      padding: 20px 22px;
+    }
+
+    .geo-head-sub {
+      font-size: 11.5px;
+      color: var(--tx2);
+      margin-top: 3px;
+      font-weight: 400;
+    }
+
+    .geo-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      background: var(--bg);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid var(--bd);
+    }
+
+    .geo-pill {
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--tx2);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all var(--tr);
+      font-family: inherit;
+    }
+
+    .geo-pill .gdot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .geo-pill:hover:not(.on) {
+      color: var(--tx);
+      background: var(--bg2);
+    }
+
+    .geo-pill.on {
+      background: var(--bg2);
+      color: var(--tx);
+      border-color: var(--bd);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+      font-weight: 700;
+    }
+
+    .geo-body {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .geo-stage {
+      background: #0a101f;
+      border: 1px solid var(--bd);
+      border-radius: 14px;
+      padding: 14px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      min-height: 410px;
+    }
+
+    .geo-stage-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      z-index: 2;
+    }
+
+    .geo-loc-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--tx);
+      background: var(--bg2);
+      border: 1px solid var(--bd);
+      padding: 5px 11px;
+      border-radius: 20px;
+      box-shadow: var(--sh);
+    }
+
+    .geo-map-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 420px;
+      min-height: 420px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--bd);
+      background: #0b1120;
+    }
+
+    #geoLeaflet {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .leaflet-container {
+      background: transparent !important;
+      font-family: 'Plus Jakarta Sans', sans-serif !important;
+    }
+
+    .geo-marker-pulse {
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .geo-marker-ring {
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 2.5px solid currentColor;
+      animation: leafletPulse 2s infinite ease-out;
+      pointer-events: none;
+    }
+
+    .geo-marker-core {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    @keyframes leafletPulse {
+      0% {
+        transform: scale(0.85);
+        opacity: 0.9;
+      }
+
+      75% {
+        transform: scale(2.1);
+        opacity: 0;
+      }
+
+      100% {
+        transform: scale(2.1);
+        opacity: 0;
+      }
+    }
+
+    .geo-lbl-pill {
+      background: rgba(15, 23, 42, 0.92) !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      border-radius: 7px !important;
+      padding: 3px 7px !important;
+      font-size: 9.5px !important;
+      font-weight: 700 !important;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35) !important;
+      white-space: nowrap;
+    }
+
+    .geo-lbl-pill::before {
+      display: none !important;
+    }
+
+    .geo-custom-tip {
+      background: rgba(15, 23, 42, 0.95) !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(255, 255, 255, 0.15) !important;
+      border-radius: 10px !important;
+      padding: 8px 11px !important;
+      font-size: 11.5px !important;
+      line-height: 1.45 !important;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.28) !important;
+    }
+
+    .geo-custom-tip::before {
+      border-top-color: rgba(15, 23, 42, 0.95) !important;
+    }
+
+    .geo-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--bd);
+      font-size: 10.5px;
+      color: var(--tx2);
+    }
+
+    .geo-scale {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .geo-scale-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 600;
+    }
+
+    .geo-swatch {
+      width: 14px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+    }
+
+    /* GEOSPATIAL RIGHT PANEL */
+    .geo-side {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .geo-spot {
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      border-radius: 12px;
+      padding: 14px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .geo-spot::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--geo-col, #dc2626);
+    }
+
+    .geo-spot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .geo-spot-tag {
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 20px;
+      color: #fff;
+      background: var(--geo-col, #dc2626);
+    }
+
+    .geo-spot h4 {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--tx);
+      margin-bottom: 2px;
+    }
+
+    .geo-spot-num {
+      font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+      font-size: 23px;
+      font-weight: 800;
+      color: var(--geo-col, #dc2626);
+      line-height: 1.2;
+      margin: 4px 0;
+    }
+
+    .geo-spot-desc {
+      font-size: 11.5px;
+      color: var(--tx2);
+      line-height: 1.55;
+    }
+
+    .geo-rank-box {
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .geo-rank-box h5 {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--tx2);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .geo-rank-row {
+      display: grid;
+      grid-template-columns: 20px 1fr 70px auto;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .geo-rank-row:hover,
+    .geo-rank-row.active {
+      background: var(--bg2);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    .geo-rank-no {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .geo-rank-bar {
+      height: 6px;
+      background: var(--bd);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .geo-rank-bar span {
+      display: block;
+      height: 100%;
+      border-radius: 6px;
+    }
+
+    .geo-narrative {
+      background: var(--bg);
+      border: 1px solid var(--bd);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 11.5px;
+      color: var(--tx2);
+      line-height: 1.6;
+      flex: 1;
+    }
+
+    .geo-narrative strong {
+      color: var(--tx);
+    }
+
+    @media (max-width: 1080px) {
+      .geo-body {
+        grid-template-columns: 1fr;
+      }
+
+      .geo-stage {
+        min-height: 340px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sb" id="sb">
+    <div class="sb-top">
+      <div class="ico"><i class="fas fa-heartbeat"></i></div>
+      <div>
+        <h3>PulseView</h3><small>Dashboard Kesehatan</small>
+      </div>
+    </div>
+    <nav class="sb-nav" id="sbNav">
+      <a class="on" data-s="dashboard"><i class="fas fa-th-large"></i> Dashboard</a>
+      <a data-s="dataset"><i class="fas fa-database"></i> Dataset</a>
+      <a data-s="viz"><i class="fas fa-chart-area"></i> Visualisasi</a>
+    </nav>
+    <div
+      style="padding:14px 16px;margin:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px">
+      <div style="display:flex;align-items:center;gap:7px;font-size:11px;font-weight:600;color:#94a3b8">
+        <span
+          style="width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;animation:pulseLive 2s infinite ease-in-out"></span>
+        <span>Sistem Aktif &bull; 2024</span>
+      </div>
+      <div style="font-size:10px;color:rgba(255,255,255,.4);margin-top:3px">5 Dataset Terverifikasi</div>
+    </div>
+  </aside>
+
+  <!-- HEADER -->
+  <header class="hd" id="hd">
+    <div class="hl"><button class="hm" onclick="toggleSB()"><i class="fas fa-bars"></i></button>
+    </div>
+    <div class="hr">
+      <select class="sel" id="fD" onchange="applyF()">
+        <option value="all">Semua Penyakit</option>
+        <option value="malaria">Malaria</option>
+        <option value="tbc">TBC Anak</option>
+        <option value="dbd">DBD</option>
+        <option value="ht">Hipertensi</option>
+        <option value="tbp">TB Paru</option>
+      </select>
+      <button class="btn bs" onclick="resetF()"><i class="fas fa-undo"></i> Reset</button>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="mn" id="mn">
+
+    <!-- === SECTION 1: DASHBOARD === -->
+    <section id="sec-dashboard" class="on">
+      <!-- Intro Context Header -->
+      <div class="dash-intro">
+        <div>
+          <h2><i class="fas fa-shield-virus" style="color:#3b82f6"></i> Ringkasan Eksekutif &amp; Pemantauan
+            Epidemiologi Daerah</h2>
+          <p>Pantauan terpadu beban penyakit menular (<strong>Malaria</strong>, <strong>TBC Anak</strong>,
+            <strong>DBD</strong>, <strong>TB Paru</strong>) dan cakupan pelayanan penyakit tidak menular
+            (<strong>Hipertensi</strong>) dari lima dataset terbuka pemerintah daerah. Gunakan peta spasial di bawah
+            untuk mengidentifikasi wilayah kabupaten/kecamatan dengan tingkat kasus tertinggi.
+          </p>
+        </div>
+        <div class="dash-tags">
+          <span class="dash-tag"><i class="fas fa-map-pin" style="color:#ef4444"></i> 4 Provinsi</span>
+          <span class="dash-tag"><i class="fas fa-city" style="color:#3b82f6"></i> 5 Kab/Kota Fokus</span>
+          <span class="dash-tag"><i class="fas fa-hospital" style="color:#10b981"></i> 140 Faskes / Wilayah</span>
+        </div>
+      </div>
+
+      <!-- KPI Row -->
+      <div class="kpi-row" id="kpiR"></div>
+
+      <!-- Geospatial / Choropleth Map Card -->
+      <div class="cd geo-card" id="geoMapCard">
+        <div class="cd-h">
+          <div>
+            <h3><span class="dot" style="background:#ef4444"></span> Peta Persebaran Penyakit (Geospatial / Choropleth
+              Map) <span class="bdg" id="geoTopBadge" style="background:#ef4444">Analisis Spasial</span></h3>
+            <p class="geo-head-sub">Menampilkan wilayah dengan kasus penyakit menular tertinggi (sebaran DBD, Malaria,
+              TBC Anak, TB Paru) serta cakupan Hipertensi per kabupaten/kecamatan.</p>
+          </div>
+          <div class="cact">
+            <button style="width:auto;padding:0 10px;gap:5px;font-weight:600;font-size:11px"
+              onclick="openActiveDiseaseViz()" title="Lihat 5 Grafik Detail Dataset Ini"><i
+                class="fas fa-chart-bar"></i> Detail Visualisasi</button>
+          </div>
+        </div>
+
+        <!-- Map Disease Selector Pills -->
+        <div class="geo-pills" id="geoPills">
+          <button class="geo-pill on" data-geo="all" onclick="switchGeoView('all')"><span class="gdot"
+              style="background:#3b82f6"></span> Peta Nasional (5 Wilayah)</button>
+          <button class="geo-pill" data-geo="dbd" onclick="switchGeoView('dbd')"><span class="gdot"
+              style="background:var(--cD)"></span> DBD &bull; Kab. Kendal</button>
+          <button class="geo-pill" data-geo="malaria" onclick="switchGeoView('malaria')"><span class="gdot"
+              style="background:var(--cM)"></span> Malaria &bull; Kab. Asahan</button>
+          <button class="geo-pill" data-geo="tbc" onclick="switchGeoView('tbc')"><span class="gdot"
+              style="background:var(--cT)"></span> TBC Anak &bull; Tasikmalaya</button>
+          <button class="geo-pill" data-geo="tbp" onclick="switchGeoView('tbp')"><span class="gdot"
+              style="background:var(--cP)"></span> TB Paru &bull; Purbalingga</button>
+          <button class="geo-pill" data-geo="ht" onclick="switchGeoView('ht')"><span class="gdot"
+              style="background:var(--cH)"></span> Hipertensi &bull; Kab. HSS</button>
+        </div>
+
+        <!-- Map + Insights Body -->
+        <div class="geo-body">
+          <div class="geo-stage" id="geoStage">
+            <div class="geo-stage-bar">
+              <div class="geo-loc-badge" id="geoLocBadge"><i class="fas fa-globe-asia" style="color:#3b82f6"></i> Peta
+                Nasional Indonesia</div>
+              <div style="display:flex;gap:6px;align-items:center">
+                <button class="btn bs" id="geoResetZoomBtn" style="padding:5px 10px;font-size:11px"
+                  onclick="resetGeoZoom()" title="Kembalikan posisi &amp; zoom peta"><i
+                    class="fas fa-compress-arrows-alt"></i> Reset Zoom</button>
+                <button class="btn bs" id="geoBackBtn" style="display:none;padding:5px 10px;font-size:11px"
+                  onclick="switchGeoView('all')"><i class="fas fa-arrow-left"></i> Peta Nasional</button>
+              </div>
+            </div>
+            <div class="geo-map-wrap" id="geoMapWrap">
+              <div id="geoLeaflet"></div>
+            </div>
+            <div class="geo-legend">
+              <div class="geo-scale" id="geoLegendScale"></div>
+              <span id="geoLegendHint" style="font-size:10.5px"><i class="fas fa-search-plus"></i> Scroll mouse untuk
+                zoom &bull; Geser peta &bull; Klik wilayah</span>
+            </div>
+          </div>
+
+          <!-- Right Narrative & Hotspot Column -->
+          <div class="geo-side">
+            <div class="geo-spot" id="geoSpot"></div>
+            <div class="geo-rank-box" id="geoRankBox"></div>
+            <div class="geo-narrative" id="geoNarrative"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary per Region Cards -->
+      <div class="g2" id="sumG" style="margin-bottom:18px"></div>
+
+      <!-- Key Findings Narrative -->
+      <div class="fnd">
+        <h3><i class="fas fa-lightbulb"></i> Temuan Utama &amp; Interpretasi Epidemiologis</h3>
+        <ul id="fndL"></ul>
+      </div>
+    </section>
+
+    <!-- === SECTION 2: DATASET === -->
+    <section id="sec-dataset">
+      <div class="cd">
+        <div class="cd-h">
+          <h3><span class="dot" style="background:#3b82f6"></span> Tabel Data Lengkap</h3>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <select class="sel" id="tSel" onchange="tP=1;rTbl()">
+              <option value="malaria">Malaria</option>
+              <option value="tbc">TBC Anak</option>
+              <option value="dbd">DBD</option>
+              <option value="ht">Hipertensi</option>
+              <option value="tbp">TB Paru</option>
+            </select>
+            <input class="si" id="tSrch" placeholder="Cari..." oninput="tP=1;rTbl()">
+            <button class="btn bg" onclick="dlCSV()"><i class="fas fa-file-csv"></i> Unduh CSV</button>
+          </div>
+        </div>
+        <div class="tw">
+          <table class="dt">
+            <thead id="tHeadMain"></thead>
+            <tbody id="tB"></tbody>
+          </table>
+        </div>
+        <div class="pagi" id="tPg"></div>
+      </div>
+    </section>
+
+    <!-- === SECTION 3: VISUALISASI === -->
+    <section id="sec-viz">
+      <div class="tabs" id="vTabs">
+        <button class="tab on" data-vt="vm"><span class="ticon" style="background:var(--cM)"></span>Malaria</button>
+        <button class="tab" data-vt="vt"><span class="ticon" style="background:var(--cT)"></span>TBC Anak</button>
+        <button class="tab" data-vt="vd"><span class="ticon" style="background:var(--cD)"></span>DBD</button>
+        <button class="tab" data-vt="vh"><span class="ticon" style="background:var(--cH)"></span>Hipertensi</button>
+        <button class="tab" data-vt="vp"><span class="ticon" style="background:var(--cP)"></span>TB Paru</button>
+      </div>
+
+      <!-- TAB: MALARIA (5 VISUALISASI) -->
+      <div class="tp on" id="vm">
+        <div class="vsh" style="background:linear-gradient(135deg,#b45309,#d97706,#f59e0b)"><i
+            class="fas fa-mosquito"></i>
+          <div>Malaria &mdash; Kab. Asahan, Sumatera Utara<small>Data kasus malaria menurut kecamatan</small></div>
+        </div>
+
+        <!-- Row 1: 2 Equal Cards -->
+        <div class="v-grid-2">
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cM)"></span> 10 Kecamatan Kasus Tertinggi</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cM1')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box"><canvas id="cM1"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cM)"></span> Proporsi Jenis Kelamin</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cM2')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box" style="position:relative"><canvas id="cM2"></canvas>
+              <div
+                style="position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);text-align:center;pointer-events:none">
+                <div style="font-size:24px;font-weight:800" id="cM2v"></div>
+                <div style="font-size:9.5px;color:var(--tx2)">Total Kasus</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: 3 Equal Cards -->
+        <div class="v-grid-3">
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cM)"></span> Rasio L/P (Top 8 Kecamatan)</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cM3')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cM3"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cM)"></span> Sebaran L vs P (Bubble)</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cM4')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cM4"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cM)"></span> Radar 5 Kecamatan Teratas</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cM5')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cM5"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Row 3: Full Width Table -->
+        <div class="cd">
+          <div class="cd-h">
+            <h3><span class="dot" style="background:var(--cM)"></span> Rincian Lengkap Seluruh Kecamatan &mdash; Malaria
+              Asahan</h3><span class="bdg" style="background:var(--cM)">25 Kecamatan</span>
+          </div>
+          <div class="tbl-scroll">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Kecamatan</th>
+                  <th>Laki-laki</th>
+                  <th>Perempuan</th>
+                  <th>Total Kasus</th>
+                  <th>Kontribusi Terhadap Total</th>
+                </tr>
+              </thead>
+              <tbody id="tM"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: TBC ANAK (5 VISUALISASI) -->
+      <div class="tp" id="vt">
+        <div class="vsh" style="background:linear-gradient(135deg,#5b21b6,#7c3aed,#a78bfa)"><i class="fas fa-child"></i>
+          <div>TBC Anak (0-14 Tahun) &mdash; Kab. Tasikmalaya, Jawa Barat<small>Data kasus per fasilitas pelayanan
+              kesehatan, 2021 &amp; 2022</small></div>
+        </div>
+
+        <!-- Row 1: 2 Equal Cards -->
+        <div class="v-grid-2">
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cT)"></span> 10 Faskes Kasus Tertinggi (2021 vs 2022)</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cT1')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box"><canvas id="cT1"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cT)"></span> Perbandingan Total Tahun 2021 vs 2022</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cT2')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box" style="position:relative"><canvas id="cT2"></canvas>
+              <div
+                style="position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);text-align:center;pointer-events:none">
+                <div style="font-size:24px;font-weight:800" id="cT2v"></div>
+                <div style="font-size:9.5px;color:var(--tx2)">Total Kasus</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: 3 Equal Cards -->
+        <div class="v-grid-3">
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cT)"></span> Perubahan Kasus (2021 &rarr; 2022)</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cT3')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cT3"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cT)"></span> Tren 6 Faskes Utama (Slope)</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cT4')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cT4"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cT)"></span> Polar Area 6 Faskes Teratas</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cT5')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cT5"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Row 3: Full Width Table -->
+        <div class="cd">
+          <div class="cd-h">
+            <h3><span class="dot" style="background:var(--cT)"></span> Rincian Seluruh Faskes &mdash; TBC Anak
+              Tasikmalaya</h3><span class="bdg" style="background:var(--cT)">42 Faskes</span>
+          </div>
+          <div class="tbl-scroll">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Fasilitas Pelayanan Kesehatan</th>
+                  <th>Tahun 2021</th>
+                  <th>Tahun 2022</th>
+                  <th>Total Kasus</th>
+                  <th>Perubahan Status</th>
+                </tr>
+              </thead>
+              <tbody id="tT"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: DBD (5 VISUALISASI) -->
+      <div class="tp" id="vd">
+        <div class="vsh" style="background:linear-gradient(135deg,#991b1b,#dc2626,#f87171)"><i class="fas fa-virus"></i>
+          <div>Demam Berdarah Dengue &mdash; Kab. Kendal, Jawa Tengah (2024)<small>Data kasus per puskesmas beserta
+              angka kematian dan CFR</small></div>
+        </div>
+
+        <!-- Row 1: 2 Equal Cards -->
+        <div class="v-grid-2">
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cD)"></span> 10 Puskesmas Kasus Tertinggi (Kasus &amp;
+                Kematian)</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cD1')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box"><canvas id="cD1"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cD)"></span> Indikator CFR (Case Fatality Rate) Kabupaten
+              </h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cD2')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box" style="position:relative"><canvas id="cD2"></canvas>
+              <div
+                style="position:absolute;bottom:25px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none">
+                <div style="font-size:26px;font-weight:800;color:var(--cD)" id="cD2v"></div>
+                <div style="font-size:9.5px;color:var(--tx2)">CFR Kabupaten (Target WHO &lt; 1%)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: 3 Equal Cards -->
+        <div class="v-grid-3">
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cD)"></span> Puskesmas dengan CFR Tertinggi</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cD3')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cD3"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cD)"></span> Kasus vs Kematian (Bubble)</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cD4')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cD4"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cD)"></span> Kasus &amp; CFR (Mixed Dual Axis)</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cD5')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cD5"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Row 3: Full Width Table -->
+        <div class="cd">
+          <div class="cd-h">
+            <h3><span class="dot" style="background:var(--cD)"></span> Rincian Seluruh Puskesmas &mdash; DBD Kendal 2024
+            </h3><span class="bdg" style="background:var(--cD)">30 Puskesmas</span>
+          </div>
+          <div class="tbl-scroll">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Puskesmas</th>
+                  <th>Jumlah Kasus</th>
+                  <th>Meninggal</th>
+                  <th>CFR (%)</th>
+                  <th>Kontribusi Kasus</th>
+                </tr>
+              </thead>
+              <tbody id="tD"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: HIPERTENSI (5 VISUALISASI) -->
+      <div class="tp" id="vh">
+        <div class="vsh" style="background:linear-gradient(135deg,#0369a1,#0284c7,#38bdf8)"><i
+            class="fas fa-heart-pulse"></i>
+          <div>Hipertensi &mdash; Kab. Hulu Sungai Selatan, Kalimantan Selatan (2024)<small>Capaian pelayanan kesehatan
+              penderita hipertensi usia &ge;15 tahun</small></div>
+        </div>
+
+        <!-- Row 1: 2 Equal Cards -->
+        <div class="v-grid-2">
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cH)"></span> Deviasi Capaian terhadap Target 100% (Top &amp;
+                Bottom)</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cH1')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box"><canvas id="cH1"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cH)"></span> Capaian Pelayanan Tingkat Kabupaten</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cH2')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box" style="position:relative"><canvas id="cH2"></canvas>
+              <div
+                style="position:absolute;bottom:25px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none">
+                <div style="font-size:26px;font-weight:800;color:var(--cH)" id="cH2v"></div>
+                <div style="font-size:9.5px;color:var(--tx2)">Capaian Kabupaten HSS</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: 3 Equal Cards -->
+        <div class="v-grid-3">
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cH)"></span> Estimasi vs Terlayani (Kecamatan)</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cH3')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cH3"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cH)"></span> Beban vs Capaian (Bubble)</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cH4')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cH4"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cH)"></span> Radar Capaian 11 Kecamatan</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cH5')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cH5"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Row 3: Full Width Table -->
+        <div class="cd">
+          <div class="cd-h">
+            <h3><span class="dot" style="background:var(--cH)"></span> Rincian Seluruh Puskesmas &mdash; Hipertensi Kab.
+              HSS 2024</h3><span class="bdg" style="background:var(--cH)">21 Puskesmas</span>
+          </div>
+          <div class="tbl-scroll">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Kecamatan</th>
+                  <th>Puskesmas</th>
+                  <th>Estimasi Penderita</th>
+                  <th>Mendapat Pelayanan</th>
+                  <th>Persentase Capaian</th>
+                </tr>
+              </thead>
+              <tbody id="tHTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: TB PARU (5 VISUALISASI) -->
+      <div class="tp" id="vp">
+        <div class="vsh" style="background:linear-gradient(135deg,#047857,#059669,#34d399)"><i class="fas fa-lungs"></i>
+          <div>TB Paru &mdash; Kab. Purbalingga, Jawa Tengah<small>Data terduga TB dan kasus konfirmasi per
+              puskesmas</small></div>
+        </div>
+
+        <!-- Row 1: 2 Equal Cards -->
+        <div class="v-grid-2">
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cP)"></span> 10 Puskesmas Kasus TB Paru Tertinggi</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cP1')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box"><canvas id="cP1"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cP)"></span> Proporsi Kasus Menurut Jenis Kelamin</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cP2')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box" style="position:relative"><canvas id="cP2"></canvas>
+              <div
+                style="position:absolute;top:50%;left:50%;transform:translate(-50%,-55%);text-align:center;pointer-events:none">
+                <div style="font-size:24px;font-weight:800" id="cP2v"></div>
+                <div style="font-size:9.5px;color:var(--tx2)">Total Kasus</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: 3 Equal Cards -->
+        <div class="v-grid-3">
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cP)"></span> Terduga vs Kasus (Kecamatan Utama)</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cP3')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cP3"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cP)"></span> Terduga vs Kasus Puskesmas (Bubble)</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cP4')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cP4"></canvas></div>
+          </div>
+          <div class="cd">
+            <div class="cd-h">
+              <h3><span class="dot" style="background:var(--cP)"></span> Radar Kasus L vs P (Kecamatan)</h3>
+              <div class="cact"><button title="Unduh Grafik (PNG)" onclick="dlP('cP5')"><i
+                    class="fas fa-download"></i></button></div>
+            </div>
+            <div class="c-box-sm"><canvas id="cP5"></canvas></div>
+          </div>
+        </div>
+
+        <!-- Row 3: Full Width Table -->
+        <div class="cd">
+          <div class="cd-h">
+            <h3><span class="dot" style="background:var(--cP)"></span> Rincian Seluruh Puskesmas &mdash; TB Paru
+              Purbalingga</h3><span class="bdg" style="background:var(--cP)">22 Puskesmas</span>
+          </div>
+          <div class="tbl-scroll">
+            <table class="dt">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Kecamatan</th>
+                  <th>Puskesmas</th>
+                  <th>Terduga Diperiksa</th>
+                  <th>Kasus Laki-laki</th>
+                  <th>Kasus Perempuan</th>
+                  <th>Total Kasus</th>
+                </tr>
+              </thead>
+              <tbody id="tP"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- === SECTION 5: UNDUH === -->
+    <section id="sec-unduh">
+      <div class="cd">
+        <div class="cd-h">
+          <h3><span class="dot" style="background:var(--cP)"></span> Unduh Data dan Grafik</h3>
+        </div>
+        <p style="margin-bottom:14px;color:var(--tx2);font-size:12px">Pastikan tab visualisasi sudah pernah dibuka agar
+          grafik siap diunduh dalam format gambar PNG.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px" id="dlBs"></div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <div class="ft">
+      <h4><i class="fas fa-info-circle" style="color:#3b82f6"></i> Catatan Metodologi</h4>
+      <ul>
+        <li><strong>Malaria:</strong> Kasus per kecamatan, Kab. Asahan, Sumut. Sumber: Portal Satu Data Kab. Asahan.
+          Tahun tidak tercantum eksplisit.</li>
+        <li><strong>TBC Anak:</strong> Kasus 0-14 tahun per faskes, Kab. Tasikmalaya, Jabar. Tahun: 2021 &amp; 2022.
+          Sumber: Open Data Kab. Tasikmalaya.</li>
+        <li><strong>DBD:</strong> Kasus per puskesmas, Kab. Kendal, Jateng, 2024. Sumber: Satu Data Kab. Kendal.
+          <em>Catatan: judul file menyebut jenis kelamin namun kolom data hanya memuat total kasus, meninggal, dan
+            CFR.</em>
+        </li>
+        <li><strong>Hipertensi:</strong> Pelayanan penderita &ge;15 tahun, Kab. Hulu Sungai Selatan, Kalsel, 2024.
+          Sumber: Profil Kesehatan 2024 Bidang P2P.</li>
+        <li><strong>TB Paru:</strong> Kasus per puskesmas, Kab. Purbalingga, Jateng. Sumber: Open Data Kab. Purbalingga.
+          Tahun tidak tercantum. Tidak ada data kematian.</li>
+      </ul>
+      <p style="margin-top:8px"><strong>Peringatan Epidemiologis:</strong> Kelima dataset berasal dari daerah, penyakit,
+        dan periode berbeda &mdash; <strong>tidak valid</strong> untuk diperbandingkan secara langsung satu sama lain.
+      </p>
+    </div>
+  </main>
+
+  <!-- ABOUT MODAL -->
+  <div class="mdl" id="abtMdl">
+    <div class="mdl-c"><button class="mdl-x" onclick="this.closest('.mdl').classList.remove('show')">&times;</button>
+      <h2><i class="fas fa-heartbeat" style="color:#3b82f6"></i> Tentang Dashboard</h2>
+      <p>Dashboard interaktif ini dikembangkan sebagai bagian dari artikel ilmiah mata kuliah <strong>Visualisasi
+          Data</strong>:</p>
+      <p style="font-style:italic;margin:8px 0;background:var(--bg);padding:8px 10px;border-radius:6px">&ldquo;Analisis
+        Eksploratif dan Visualisasi Data Kasus Malaria, Tuberkulosis, Demam Berdarah Dengue (DBD), dan Hipertensi
+        Berdasarkan Data Terbuka Pemerintah Daerah&rdquo;</p>
+      <h4>Teknologi &amp; Pustaka</h4>
+      <p>HTML5, CSS3 Grid/Flexbox, JavaScript Vanilla, Chart.js 4, ChartDataLabels Plugin</p>
+      <h4>Integritas Data</h4>
+      <p>Semua angka diambil langsung secara utuh dari dataset terbuka resmi pemerintah daerah tanpa fabrikasi data.</p>
+    </div>
+  </div>
+
+  <script>
+    /* ================================================================
+       1. DATA ASLI DARI FILE (100% REAL)
+       ================================================================ */
+    const M = [{ k: "Meranti", l: 5, p: 3, t: 8 }, { k: "Air Joman", l: 69, p: 33, t: 102 }, { k: "Tanjung Balai", l: 516, p: 345, t: 861 }, { k: "Sei Kepayang", l: 1, p: 1, t: 2 }, { k: "Simpang Empat", l: 10, p: 6, t: 16 }, { k: "Air Batu", l: 3, p: 2, t: 5 }, { k: "Pulau Rakyat", l: 2, p: 2, t: 4 }, { k: "Bandar Pulau", l: 9, p: 4, t: 13 }, { k: "Buntu Pane", l: 13, p: 13, t: 26 }, { k: "B.P. Mandoge", l: 5, p: 4, t: 9 }, { k: "Aek Kuasan", l: 3, p: 2, t: 5 }, { k: "Kisaran Barat", l: 185, p: 222, t: 407 }, { k: "Kisaran Timur", l: 359, p: 114, t: 473 }, { k: "Aek Songsongan", l: 0, p: 0, t: 0 }, { k: "Rahuning", l: 4, p: 9, t: 13 }, { k: "Sei Dadap", l: 52, p: 26, t: 78 }, { k: "Sei Kepayang Barat", l: 9, p: 0, t: 9 }, { k: "Sei Kepayang Timur", l: 166, p: 91, t: 257 }, { k: "Tinggi Raja", l: 5, p: 3, t: 8 }, { k: "Setia Janji", l: 7, p: 3, t: 10 }, { k: "Silau Laut", l: 30, p: 7, t: 37 }, { k: "Rawang Panca Arga", l: 28, p: 7, t: 35 }, { k: "Pulo Bandring", l: 30, p: 20, t: 50 }, { k: "Teluk Dalam", l: 2, p: 0, t: 2 }, { k: "Aek Ledong", l: 0, p: 1, t: 1 }];
+    const T = [{ f: "Pkm Cipatujah", y: 21, j: 0 }, { f: "Pkm Karangnunggal", y: 21, j: 5 }, { f: "Pkm Cikalong", y: 21, j: 5 }, { f: "Pkm Pancatengah", y: 21, j: 1 }, { f: "Pkm Cikatomas", y: 21, j: 1 }, { f: "Pkm Cibalong", y: 21, j: 1 }, { f: "Pkm Parungponteng", y: 21, j: 4 }, { f: "Pkm Bantarkanlong", y: 21, j: 2 }, { f: "Pkm Bojongasih", y: 21, j: 4 }, { f: "Pkm Culamega", y: 21, j: 0 }, { f: "Pkm Bojonggambir", y: 21, j: 2 }, { f: "Pkm Sodonghilir", y: 21, j: 3 }, { f: "Pkm Taraju", y: 21, j: 4 }, { f: "Pkm Salawu", y: 21, j: 22 }, { f: "Pkm Puspahiang", y: 21, j: 0 }, { f: "Pkm Tanjungjaya", y: 21, j: 3 }, { f: "Pkm Sukaraja", y: 21, j: 6 }, { f: "Pkm Salopa", y: 21, j: 7 }, { f: "Pkm Jatiwaras", y: 21, j: 0 }, { f: "Pkm Cineam", y: 21, j: 1 }, { f: "Pkm Karangjaya", y: 21, j: 0 }, { f: "Pkm Manonjaya", y: 21, j: 9 }, { f: "Pkm Gunungtanjung", y: 21, j: 1 }, { f: "Pkm Singaparna", y: 21, j: 5 }, { f: "Pkm Tinewati", y: 21, j: 3 }, { f: "Pkm Mangunreja", y: 21, j: 7 }, { f: "Pkm Sukarame", y: 21, j: 3 }, { f: "Pkm Cigalontang", y: 21, j: 10 }, { f: "Pkm Leuwisari", y: 21, j: 4 }, { f: "Pkm Cisaruni", y: 21, j: 8 }, { f: "Pkm Sariwangi", y: 21, j: 3 }, { f: "Pkm Sukaratu", y: 21, j: 0 }, { f: "Pkm Cisayong", y: 21, j: 10 }, { f: "Pkm Sukahening", y: 21, j: 0 }, { f: "Pkm Rajapolah", y: 21, j: 2 }, { f: "Pkm Jamanis", y: 21, j: 2 }, { f: "Pkm Ciawi", y: 21, j: 1 }, { f: "Pkm Kadipaten", y: 21, j: 3 }, { f: "Pkm Pagerageung", y: 21, j: 0 }, { f: "Pkm Sukaresik", y: 21, j: 5 }, { f: "RSIA Respati", y: 21, j: 0 }, { f: "RSUD SMC", y: 21, j: 14 }, { f: "Pkm Cipatujah", y: 22, j: 0 }, { f: "Pkm Karangnunggal", y: 22, j: 5 }, { f: "Pkm Cikalong", y: 22, j: 14 }, { f: "Pkm Pancatengah", y: 22, j: 3 }, { f: "Pkm Cikatomas", y: 22, j: 5 }, { f: "Pkm Cibalong", y: 22, j: 1 }, { f: "Pkm Parungponteng", y: 22, j: 10 }, { f: "Pkm Bantarkanlong", y: 22, j: 1 }, { f: "Pkm Bojongasih", y: 22, j: 1 }, { f: "Pkm Culamega", y: 22, j: 2 }, { f: "Pkm Bojonggambir", y: 22, j: 3 }, { f: "Pkm Sodonghilir", y: 22, j: 10 }, { f: "Pkm Taraju", y: 22, j: 12 }, { f: "Pkm Salawu", y: 22, j: 20 }, { f: "Pkm Puspahiang", y: 22, j: 15 }, { f: "Pkm Tanjungjaya", y: 22, j: 9 }, { f: "Pkm Sukaraja", y: 22, j: 4 }, { f: "Pkm Salopa", y: 22, j: 17 }, { f: "Pkm Jatiwaras", y: 22, j: 1 }, { f: "Pkm Cineam", y: 22, j: 1 }, { f: "Pkm Karangjaya", y: 22, j: 3 }, { f: "Pkm Manonjaya", y: 22, j: 19 }, { f: "Pkm Gunungtanjung", y: 22, j: 5 }, { f: "Pkm Singaparna", y: 22, j: 12 }, { f: "Pkm Tinewati", y: 22, j: 11 }, { f: "Pkm Mangunreja", y: 22, j: 21 }, { f: "Pkm Sukarame", y: 22, j: 11 }, { f: "Pkm Cigalontang", y: 22, j: 27 }, { f: "Pkm Leuwisari", y: 22, j: 13 }, { f: "Pkm Cisaruni", y: 22, j: 8 }, { f: "Pkm Sariwangi", y: 22, j: 14 }, { f: "Pkm Sukaratu", y: 22, j: 6 }, { f: "Pkm Cisayong", y: 22, j: 12 }, { f: "Pkm Sukahening", y: 22, j: 0 }, { f: "Pkm Rajapolah", y: 22, j: 12 }, { f: "Pkm Jamanis", y: 22, j: 1 }, { f: "Pkm Ciawi", y: 22, j: 9 }, { f: "Pkm Kadipaten", y: 22, j: 4 }, { f: "Pkm Pagerageung", y: 22, j: 7 }, { f: "Pkm Sukaresik", y: 22, j: 6 }, { f: "RSIA Respati", y: 22, j: 3 }, { f: "RSUD SMC", y: 22, j: 8 }];
+    const D = [{ p: "Plantungan", k: 4, m: 0, c: 0 }, { p: "Sukorejo 01", k: 25, m: 2, c: 8 }, { p: "Sukorejo 02", k: 9, m: 0, c: 0 }, { p: "Pageruyung", k: 22, m: 0, c: 0 }, { p: "Patean", k: 26, m: 3, c: 11.5 }, { p: "Singorojo 01", k: 41, m: 1, c: 2.4 }, { p: "Singorojo 02", k: 22, m: 0, c: 0 }, { p: "Limbangan", k: 46, m: 0, c: 0 }, { p: "Boja 01", k: 75, m: 3, c: 4 }, { p: "Boja 02", k: 34, m: 2, c: 5.9 }, { p: "Kaliwungu", k: 28, m: 1, c: 3.6 }, { p: "Kaliwungu Selatan", k: 24, m: 2, c: 8.3 }, { p: "Brangsong 01", k: 40, m: 0, c: 0 }, { p: "Brangsong 02", k: 20, m: 1, c: 5 }, { p: "Pegandon", k: 43, m: 1, c: 2.3 }, { p: "Ngampel", k: 55, m: 1, c: 1.8 }, { p: "Gemuh 01", k: 34, m: 4, c: 11.8 }, { p: "Gemuh 02", k: 24, m: 0, c: 0 }, { p: "Ringinarum", k: 48, m: 1, c: 2.1 }, { p: "Weleri 01", k: 41, m: 0, c: 0 }, { p: "Weleri 02", k: 20, m: 0, c: 0 }, { p: "Rowosari 01", k: 55, m: 0, c: 0 }, { p: "Rowosari 02", k: 27, m: 0, c: 0 }, { p: "Kangkung 01", k: 35, m: 3, c: 8.6 }, { p: "Kangkung 02", k: 41, m: 1, c: 2.4 }, { p: "Cepiring", k: 42, m: 2, c: 4.8 }, { p: "Patebon 01", k: 23, m: 0, c: 0 }, { p: "Patebon 02", k: 42, m: 1, c: 2.4 }, { p: "Kendal 01", k: 34, m: 3, c: 8.8 }, { p: "Kendal 02", k: 19, m: 0, c: 0 }];
+    const H = [{ kc: "Kandangan", pk: "Kandangan", e: 6722, t: 6409, pc: 95.34 }, { kc: "Kandangan", pk: "Jambu Hilir", e: 6221, t: 6238, pc: 100.27 }, { kc: "Kandangan", pk: "Gambah", e: 2030, t: 1981, pc: 97.59 }, { kc: "Daha Selatan", pk: "Bayanan", e: 3565, t: 3410, pc: 95.65 }, { kc: "Daha Selatan", pk: "Baruh Jaya", e: 4574, t: 3862, pc: 84.43 }, { kc: "Daha Selatan", pk: "Sungai Pinang", e: 4553, t: 4630, pc: 101.69 }, { kc: "Daha Barat", pk: "Bajayau", e: 2330, t: 2209, pc: 94.81 }, { kc: "Daha Utara", pk: "Negara", e: 6291, t: 5972, pc: 94.93 }, { kc: "Daha Utara", pk: "Pasungkan", e: 3970, t: 4603, pc: 115.94 }, { kc: "Simpur", pk: "Simpur", e: 2728, t: 2710, pc: 99.34 }, { kc: "Simpur", pk: "Wasah", e: 1858, t: 1804, pc: 97.09 }, { kc: "Sungai Raya", pk: "Sungai Raya", e: 3338, t: 2942, pc: 88.14 }, { kc: "Sungai Raya", pk: "Batang Kulur", e: 2038, t: 1841, pc: 90.33 }, { kc: "Padang Batung", pk: "Padang Batung", e: 2605, t: 2389, pc: 91.71 }, { kc: "Padang Batung", pk: "Kaliring", e: 3559, t: 3567, pc: 100.22 }, { kc: "Angkinang", pk: "Angkinang", e: 3783, t: 3805, pc: 100.58 }, { kc: "Angkinang", pk: "Bamban", e: 1942, t: 1936, pc: 99.69 }, { kc: "Telaga Langsat", pk: "Telaga Langsat", e: 3109, t: 3613, pc: 116.21 }, { kc: "Kalumpang", pk: "Kalumpang", e: 2046, t: 1942, pc: 94.92 }, { kc: "Loksado", pk: "Loksado", e: 1618, t: 1025, pc: 63.35 }, { kc: "Loksado", pk: "Malinau", e: 1125, t: 1051, pc: 93.42 }];
+    const P = [{ kc: "Kemangkon", pk: "Pkm Kemangkon", td: 732, kl: 22, kp: 27, tt: 49 }, { kc: "Bukateja", pk: "Pkm Bukateja", td: 431, kl: 14, kp: 17, tt: 31 }, { kc: "Bukateja", pk: "Pkm Kutawis", td: 537, kl: 13, kp: 11, tt: 24 }, { kc: "Kejobong", pk: "Pkm Kejobong", td: 264, kl: 18, kp: 9, tt: 27 }, { kc: "Pengadegan", pk: "Pkm Pengadegan", td: 528, kl: 8, kp: 7, tt: 15 }, { kc: "Kaligondang", pk: "Pkm Kaligondang", td: 298, kl: 17, kp: 9, tt: 26 }, { kc: "Kaligondang", pk: "Pkm Kalikajar", td: 118, kl: 7, kp: 9, tt: 16 }, { kc: "Purbalingga", pk: "Pkm Purbalingga", td: 372, kl: 12, kp: 15, tt: 27 }, { kc: "Purbalingga", pk: "Pkm Bojong", td: 329, kl: 6, kp: 11, tt: 17 }, { kc: "Kalimanah", pk: "Pkm Kalimanah", td: 845, kl: 29, kp: 23, tt: 52 }, { kc: "Padamara", pk: "Pkm Padamara", td: 380, kl: 22, kp: 8, tt: 30 }, { kc: "Kutasari", pk: "Pkm Kutasari", td: 1305, kl: 33, kp: 20, tt: 53 }, { kc: "Bojongsari", pk: "Pkm Bojongsari", td: 395, kl: 21, kp: 23, tt: 44 }, { kc: "Mrebet", pk: "Pkm Mrebet", td: 497, kl: 25, kp: 26, tt: 51 }, { kc: "Mrebet", pk: "Pkm Serayu Larangan", td: 435, kl: 19, kp: 14, tt: 33 }, { kc: "Bobotsari", pk: "Pkm Bobotsari", td: 707, kl: 33, kp: 41, tt: 74 }, { kc: "Karangreja", pk: "Pkm Karangreja", td: 279, kl: 18, kp: 10, tt: 28 }, { kc: "Karangjambu", pk: "Pkm Karangjambu", td: 120, kl: 9, kp: 11, tt: 20 }, { kc: "Karanganyar", pk: "Pkm Karanganyar", td: 240, kl: 20, kp: 22, tt: 42 }, { kc: "Kertanegara", pk: "Pkm Karangtengah", td: 199, kl: 17, kp: 11, tt: 28 }, { kc: "Karangmoncol", pk: "Pkm Karangmoncol", td: 277, kl: 18, kp: 18, tt: 36 }, { kc: "Rembang", pk: "Pkm Rembang", td: 376, kl: 35, kp: 31, tt: 66 }];
+
+    /* COMPUTED AGGREGATES */
+    const sML = M.reduce((a, b) => a + b.l, 0), sMP = M.reduce((a, b) => a + b.p, 0), sMT = sML + sMP;
+    const sT1 = T.filter(x => x.y === 21).reduce((a, b) => a + b.j, 0), sT2 = T.filter(x => x.y === 22).reduce((a, b) => a + b.j, 0), sTT = sT1 + sT2;
+    const sDK = D.reduce((a, b) => a + b.k, 0), sDM = D.reduce((a, b) => a + b.m, 0), sCFR = sDK ? ((sDM / sDK) * 100).toFixed(1) : 0;
+    const sHE = H.reduce((a, b) => a + b.e, 0), sHT = H.reduce((a, b) => a + b.t, 0), sHP = sHE ? ((sHT / sHE) * 100).toFixed(1) : 0;
+    const sPT = P.reduce((a, b) => a + b.tt, 0), sPL = P.reduce((a, b) => a + b.kl, 0), sPP = P.reduce((a, b) => a + b.kp, 0), sPTd = P.reduce((a, b) => a + b.td, 0);
+    const fm = n => n.toLocaleString('id-ID'), pc = (v, t) => t ? (v / t * 100).toFixed(1) : '0.0';
+
+    /* COLOR SHADING HELPER */
+    function grdArr(data, c1, c2) { return data.map((_, i) => { const t = i / Math.max(data.length - 1, 1); const r1 = parseInt(c1.slice(1, 3), 16), g1 = parseInt(c1.slice(3, 5), 16), b1 = parseInt(c1.slice(5, 7), 16); const r2 = parseInt(c2.slice(1, 3), 16), g2 = parseInt(c2.slice(3, 5), 16), b2 = parseInt(c2.slice(5, 7), 16); return `rgb(${Math.round(r1 + (r2 - r1) * t)},${Math.round(g1 + (g2 - g1) * t)},${Math.round(b1 + (b2 - b1) * t)})` }) }
+
+    /* ANIMATION COUNTER */
+    let oA = true;
+    function animC(el, tgt, dur = 1000) { const st = performance.now(); (function u(now) { const p = Math.min((now - st) / dur, 1); el.textContent = fm(Math.round((1 - Math.pow(1 - p, 3)) * tgt)); if (p < 1) requestAnimationFrame(u) })(st) }
+
+    /* NAVIGATION */
+    document.querySelectorAll('.sb-nav a[data-s]').forEach(a => a.addEventListener('click', function () { nav(this.dataset.s) }));
+    function nav(s) {
+      document.querySelectorAll('section').forEach(e => e.classList.remove('on'));
+      const sec = document.getElementById('sec-' + s); if (sec) sec.classList.add('on');
+      document.querySelectorAll('.sb-nav a').forEach(a => a.classList.remove('on'));
+      const lk = document.querySelector(`.sb-nav a[data-s="${s}"]`); if (lk) lk.classList.add('on');
+      if (s === 'dataset') { tP = 1; rTbl() }
+      if (s === 'viz') initViz();
+      if (s === 'dashboard' && typeof leafletMap !== 'undefined' && leafletMap) setTimeout(() => leafletMap.invalidateSize(), 120);
+      if (s === 'unduh') bDl();
+      if (innerWidth <= 768) document.getElementById('sb').classList.remove('mob');
+    }
+    function applyF() {
+      renderKPI();
+      renderSum();
+      const f = document.getElementById('fD').value;
+      const fToGeo = { all: 'all', malaria: 'malaria', tbc: 'tbc', dbd: 'dbd', ht: 'ht', tbp: 'tbp' };
+      switchGeoView(fToGeo[f] || 'all');
+    }
+    function resetF() { document.getElementById('fD').value = 'all'; applyF() }
+    function toggleSB() { if (innerWidth <= 768) document.getElementById('sb').classList.toggle('mob'); else { document.getElementById('sb').classList.toggle('hide'); document.getElementById('hd').classList.toggle('fw'); document.getElementById('mn').classList.toggle('fw') } }
+    addEventListener('resize', () => { if (innerWidth > 768) { document.getElementById('sb').classList.remove('mob', 'hide'); document.getElementById('hd').classList.remove('fw'); document.getElementById('mn').classList.remove('fw') } });
+
+    /* TABS */
+    document.querySelectorAll('#vTabs .tab').forEach(b => b.addEventListener('click', function () {
+      document.querySelectorAll('#vTabs .tab').forEach(x => x.classList.remove('on'));
+      document.querySelectorAll('.tp').forEach(x => x.classList.remove('on'));
+      this.classList.add('on'); document.getElementById(this.dataset.vt).classList.add('on');
+      initViz();
+    }));
+
+    /* KPI CARDS (DASHBOARD) */
+    function renderKPI() {
+      const f = document.getElementById('fD').value, cards = [];
+      const pc = (x, y) => y ? Math.max(0, Math.min(100, x / y * 100)) : 0, r1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+      if (f === 'all' || f === 'malaria') { const p = pc(sML, sMT); cards.push({ t: 'Malaria Kab. Asahan', tag: 'Kasus', v: sMT, s: `L: ${fm(sML)} | P: ${fm(sMP)}`, i: 'fa-mosquito', c1: '#d97706', c2: '#fbbf24', p, la: `Laki-laki ${r1(p)}%`, lb: `Perempuan ${r1(100 - p)}%` }) }
+      if (f === 'all' || f === 'tbc') { const p = pc(sT1, sTT); cards.push({ t: 'TBC Anak Tasikmalaya', tag: 'Kasus', v: sTT, s: `2021: ${fm(sT1)} | 2022: ${fm(sT2)}`, i: 'fa-child', c1: '#6d28d9', c2: '#a78bfa', p, la: `2021 ${r1(p)}%`, lb: `2022 ${r1(100 - p)}%` }) }
+      if (f === 'all' || f === 'dbd') { const p = pc(sDM, sDK); cards.push({ t: 'DBD Kab. Kendal (2024)', tag: 'Kasus', v: sDK, s: `Meninggal: ${sDM} | CFR: ${sCFR}%`, i: 'fa-virus', c1: '#dc2626', c2: '#f87171', p, la: `Meninggal ${r1(p)}%`, lb: `Bertahan ${r1(100 - p)}%` }) }
+      if (f === 'all' || f === 'ht') { const p = Math.min(+sHP || 0, 100); cards.push({ t: 'Hipertensi Kab. HSS', tag: 'Estimasi', v: sHE, s: `Terlayani: ${fm(sHT)} (${sHP}%)`, i: 'fa-heart-pulse', c1: '#0284c7', c2: '#38bdf8', p, la: `Terlayani ${r1(p)}%`, lb: `Belum ${r1(100 - p)}%` }) }
+      if (f === 'all' || f === 'tbp') { const p = pc(sPT, sPTd); cards.push({ t: 'TB Paru Purbalingga', tag: 'Kasus', v: sPT, s: `Terduga: ${fm(sPTd)}`, i: 'fa-lungs', c1: '#059669', c2: '#34d399', p, la: `Positif ${r1(p)}%`, lb: 'dari terduga' }) }
+      const kr = document.getElementById('kpiR'); kr.style.setProperty('--n', cards.length || 1); kr.style.setProperty('--n3', Math.min(cards.length || 1, 3));
+      kr.innerHTML = cards.map(c => `<div class="kpi" style="--c1:${c.c1};--c2:${c.c2}"><div class="kpi-top"><div class="ic"><i class="fas ${c.i}"></i></div><span class="kpi-tag">${c.tag}</span></div><h4>${c.t}</h4><div class="vl" data-tgt="${c.v}">0</div><div class="su">${c.s}</div><div class="kbar"><span style="width:${c.p.toFixed(1)}%"></span></div><div class="kcap"><b>${c.la}</b><span>${c.lb}</span></div></div>`).join('');
+      setTimeout(() => document.querySelectorAll('.kpi .vl').forEach(el => animC(el, +el.dataset.tgt)), 150);
+    }
+
+    /* SUMMARY CARDS (DASHBOARD) */
+    function renderSum() {
+      const f = document.getElementById('fD').value; const items = [];
+      const topM = [...M].sort((a, b) => b.t - a.t), zM = M.filter(d => d.t === 0).map(d => d.k);
+      const topD = [...D].sort((a, b) => b.k - a.k), topCfr = [...D].filter(d => d.m > 0).sort((a, b) => b.c - a.c);
+      const lowH = [...H].sort((a, b) => a.pc - b.pc)[0], hiH = [...H].sort((a, b) => b.pc - a.pc)[0];
+      const tChg = sT1 ? ((sT2 - sT1) / sT1 * 100).toFixed(1) : '0';
+      const ta = {}; T.forEach(d => { if (!ta[d.f]) ta[d.f] = { f: d.f, a: 0, b: 0, tot: 0 }; if (d.y === 21) ta[d.f].a += d.j; else ta[d.f].b += d.j; ta[d.f].tot += d.j }); const tbcT = Object.values(ta).sort((a, b) => b.tot - a.tot);
+      const pa = {}; P.forEach(d => { if (!pa[d.kc]) pa[d.kc] = { kc: d.kc, tt: 0 }; pa[d.kc].tt += d.tt }); const topPK = Object.values(pa).sort((a, b) => b.tt - a.tt);
+      if (f === 'all' || f === 'malaria') items.push({ cl: 'var(--cM)', i: 'fa-mosquito', t: 'Malaria Kab. Asahan, Sumut', m: 'Sumber: Portal Satu Data Kab. Asahan', st: [{ n: fm(sMT), l: 'Total Kasus' }, { n: fm(sML), l: 'Laki-laki' }, { n: fm(sMP), l: 'Perempuan' }, { n: M.filter(d => d.t > 0).length + '', l: 'Kec. Endemik' }], ins: `Kec. ${topM[0].k} mendominasi (${fm(topM[0].t)} kasus, ${pc(topM[0].t, sMT)}%). ${zM.length} kecamatan nol kasus.` });
+      if (f === 'all' || f === 'tbc') items.push({ cl: 'var(--cT)', i: 'fa-child', t: 'TBC Anak Kab. Tasikmalaya, Jabar', m: 'Tahun 2021 & 2022 | 42 faskes', st: [{ n: fm(sTT), l: 'Total Kasus' }, { n: fm(sT1), l: 'Tahun 2021' }, { n: fm(sT2), l: 'Tahun 2022' }, { n: (tChg > 0 ? '+' : '') + tChg + '%', l: 'Perubahan' }], ins: `Kasus naik ${tChg}% dari 2021 ke 2022. Faskes tertinggi: ${tbcT[0].f} (${tbcT[0].tot} kasus).` });
+      if (f === 'all' || f === 'dbd') items.push({ cl: 'var(--cD)', i: 'fa-virus', t: 'DBD Kab. Kendal, Jateng (2024)', m: '30 puskesmas | Satu Data Kab. Kendal', st: [{ n: fm(sDK), l: 'Total Kasus' }, { n: sDM + '', l: 'Meninggal' }, { n: sCFR + '%', l: 'CFR Total' }, { n: D.filter(d => d.m > 0).length + '', l: 'Pkm. Ada Kematian' }], ins: `Pkm. ${topD[0].p} kasus terbanyak (${topD[0].k}). CFR tertinggi Pkm. ${topCfr[0].p} (${topCfr[0].c}%).` });
+      if (f === 'all' || f === 'ht') items.push({ cl: 'var(--cH)', i: 'fa-heart-pulse', t: 'Hipertensi Kab. HSS, Kalsel (2024)', m: '21 puskesmas, 11 kecamatan', st: [{ n: fm(sHE), l: 'Estimasi' }, { n: fm(sHT), l: 'Terlayani' }, { n: sHP + '%', l: 'Capaian' }, { n: H.filter(d => d.pc >= 100).length + '', l: 'Pkm >=100%' }], ins: `Capaian terendah: ${lowH.pk} (${lowH.pc.toFixed(1)}%). Tertinggi: ${hiH.pk} (${hiH.pc.toFixed(1)}%). Rerata: ${sHP}%.` });
+      if (f === 'all' || f === 'tbp') items.push({ cl: 'var(--cP)', i: 'fa-lungs', t: 'TB Paru Kab. Purbalingga, Jateng', m: '22 puskesmas | Profil Kesehatan', st: [{ n: fm(sPT), l: 'Total Kasus' }, { n: fm(sPTd), l: 'Terduga' }, { n: fm(sPL), l: 'Kasus L' }, { n: fm(sPP), l: 'Kasus P' }], ins: `Kec. ${topPK[0].kc} kasus tertinggi (${topPK[0].tt} kasus). Rasio terduga diperiksa:kasus = ${(sPTd / sPT).toFixed(1)}:1.` });
+      const RK = {
+        'fa-mosquito': { t: 'Kecamatan dengan kasus tertinggi', r: topM.slice(0, 5).map(d => ({ l: 'Kec. ' + d.k, v: d.t, d: fm(d.t) })) },
+        'fa-child': { t: 'Faskes dengan kasus tertinggi', r: tbcT.slice(0, 5).map(d => ({ l: d.f, v: d.tot, d: fm(d.tot) })) },
+        'fa-virus': { t: 'Puskesmas dengan kasus tertinggi', r: topD.slice(0, 5).map(d => ({ l: d.p, v: d.k, d: fm(d.k) })) },
+        'fa-heart-pulse': { t: 'Puskesmas dengan capaian terendah (target 100%)', r: [...H].sort((a, b) => a.pc - b.pc).slice(0, 5).map(d => ({ l: d.pk, v: Math.min(d.pc, 100), d: d.pc.toFixed(1) + '%' })) },
+        'fa-lungs': { t: 'Kecamatan dengan kasus tertinggi', r: topPK.slice(0, 5).map(d => ({ l: 'Kec. ' + d.kc, v: d.tt, d: fm(d.tt) })) }
+      };
+      document.getElementById('sumG').innerHTML = items.map(c => { const k = RK[c.i], mx = Math.max(...k.r.map(x => x.v), 1); return `<div class="smc"><div style="position:absolute;top:0;left:0;right:0;height:3px;background:${c.cl}"></div><h3><i class="fas ${c.i}" style="color:${c.cl}"></i> ${c.t}</h3><div class="meta"><i class="fas fa-database"></i> ${c.m}</div><div class="rk-t">${k.t}</div>${k.r.map((x, n) => `<div class="rk"><span class="no" style="background:${c.cl};opacity:${(1 - n * 0.14).toFixed(2)}">${n + 1}</span><span class="nm" title="${x.l}">${x.l}</span><div class="bar"><span style="width:${(x.v / mx * 100).toFixed(1)}%;background:${c.cl};opacity:${(1 - n * 0.12).toFixed(2)}"></span></div><span class="vv" style="color:${c.cl}">${x.d}</span></div>`).join('')}<div class="ins" style="border-left-color:${c.cl}">${c.ins}</div></div>` }).join('');
+    }
+
+    /* FINDINGS LIST */
+    function renderFnd() {
+      const topM = [...M].sort((a, b) => b.t - a.t)[0], topD = [...D].sort((a, b) => b.k - a.k)[0], topCfr = [...D].filter(d => d.m > 0).sort((a, b) => b.c - a.c)[0], lowH = [...H].sort((a, b) => a.pc - b.pc)[0], topPP = [...P].sort((a, b) => b.tt - a.tt)[0], tChg = sT1 ? ((sT2 - sT1) / sT1 * 100).toFixed(1) : '0';
+      const f = [
+        `Kecamatan Tanjung Balai mendominasi kasus malaria di Kab. Asahan dengan ${fm(topM.t)} kasus (${pc(topM.t, sMT)}% dari total kabupaten). Sebanyak ${M.filter(d => d.t === 0).length} kecamatan melaporkan nol kasus.`,
+        `Kasus TBC anak di Kab. Tasikmalaya mengalami kenaikan tajam sebesar ${tChg}% dari 2021 (${fm(sT1)} kasus) ke 2022 (${fm(sT2)} kasus), dengan total kumulatif tertinggi pada Puskesmas Salawu (42 kasus) dan lonjakan 2022 tertinggi di Puskesmas Cigalontang (27 kasus).`,
+        `Wabah DBD di Kab. Kendal (2024) mencatat ${fm(sDK)} kasus dan ${sDM} kematian (CFR ${sCFR}%). Puskesmas ${topCfr.p} mencatat CFR tertinggi sebesar ${topCfr.c}%.`,
+        `Capaian pelayanan hipertensi Kab. HSS memperlihatkan kesenjangan: Puskesmas ${lowH.pk} baru melayani ${lowH.pc.toFixed(1)}% penderita, berbanding rerata kabupaten ${sHP}%.`,
+        `Penemuan kasus TB paru di Kab. Purbalingga menghasilkan ${fm(sPT)} kasus terkonfirmasi dari ${fm(sPTd)} orang terduga yang diperiksa, dengan beban tertinggi di Puskesmas ${topPP.pk}.`
+      ];
+      document.getElementById('fndL').innerHTML = f.map((x, i) => `<li><span class="num">${i + 1}</span><div>${x}</div></li>`).join('');
+    }
+
+    function renderOv() {
+      const r = [['1', 'Malaria', 'Kab. Asahan', 'Sumatera Utara', 'Tidak tercantum', '25 kecamatan', 'Total kasus', fm(sMT)], ['2', 'TBC Anak', 'Kab. Tasikmalaya', 'Jawa Barat', '2021–2022', '42 faskes', 'Total kasus', fm(sTT)], ['3', 'DBD', 'Kab. Kendal', 'Jawa Tengah', '2024', '30 puskesmas', 'Total kasus', fm(sDK)], ['4', 'Hipertensi', 'Kab. HSS', 'Kalimantan Selatan', '2024', '21 puskesmas', 'Estimasi penderita', fm(sHE)], ['5', 'TB Paru', 'Kab. Purbalingga', 'Jawa Tengah', 'Tidak tercantum', '22 puskesmas', 'Total kasus', fm(sPT)]];
+      document.getElementById('ovTb').innerHTML = r.map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+    }
+
+
+    /* ================================================================
+       REAL GEOSPATIAL / CHOROPLETH MAP ENGINE (LEAFLET + GEOJSON)
+       ================================================================ */
+    const GEO_COORDS = {
+      dbd: {
+        bounds: [[-6.86, 109.94], [-7.18, 110.33]],
+        boundary: [[109.94, -6.92], [110.02, -6.88], [110.12, -6.87], [110.20, -6.89], [110.27, -6.92], [110.31, -6.96], [110.32, -7.05], [110.33, -7.14], [110.28, -7.17], [110.16, -7.14], [110.05, -7.13], [109.96, -7.13], [109.94, -7.04]],
+        sites: {
+          'Rowosari': [-6.905, 110.020], 'Weleri': [-6.968, 110.068], 'Kangkung': [-6.898, 110.125],
+          'Cepiring': [-6.908, 110.160], 'Patebon': [-6.915, 110.185], 'Kendal': [-6.926, 110.205],
+          'Brangsong': [-6.942, 110.232], 'Kaliwungu': [-6.958, 110.258], 'Kaliwungu Selatan': [-6.998, 110.248],
+          'Gemuh': [-6.962, 110.130], 'Ringinarum': [-6.972, 110.102], 'Pegandon': [-6.958, 110.165],
+          'Ngampel': [-6.982, 110.192], 'Pageruyung': [-7.022, 110.048], 'Plantungan': [-7.095, 109.972],
+          'Sukorejo': [-7.088, 110.042], 'Patean': [-7.078, 110.098], 'Singorojo': [-7.058, 110.195],
+          'Boja': [-7.105, 110.275], 'Limbangan': [-7.148, 110.285]
+        }
+      },
+      malaria: {
+        bounds: [[2.54, 99.18], [3.16, 99.98]],
+        boundary: [[99.45, 3.12], [99.64, 3.14], [99.82, 3.12], [99.91, 3.02], [99.96, 2.91], [99.89, 2.78], [99.78, 2.60], [99.60, 2.57], [99.39, 2.57], [99.26, 2.69], [99.23, 2.86], [99.32, 3.04]],
+        sites: {
+          'Silau Laut': [3.085, 99.785], 'Air Joman': [3.018, 99.725], 'Tanjung Balai': [2.985, 99.805],
+          'Sei Kepayang Timur': [2.915, 99.905], 'Sei Kepayang': [2.885, 99.815], 'Sei Kepayang Barat': [2.945, 99.765],
+          'Meranti': [3.088, 99.515], 'Rawang Panca Arga': [3.058, 99.625], 'Pulo Bandring': [2.992, 99.535],
+          'Kisaran Barat': [2.983, 99.612], 'Kisaran Timur': [2.978, 99.648], 'Sei Dadap': [2.928, 99.618],
+          'Simpang Empat': [2.868, 99.708], 'Setia Janji': [2.968, 99.435], 'Tinggi Raja': [2.888, 99.445],
+          'Buntu Pane': [2.908, 99.525], 'Air Batu': [2.848, 99.605], 'Teluk Dalam': [2.775, 99.665],
+          'B.P. Mandoge': [2.785, 99.315], 'Bandar Pulau': [2.685, 99.455], 'Rahuning': [2.725, 99.535],
+          'Pulau Rakyat': [2.695, 99.615], 'Aek Kuasan': [2.655, 99.665], 'Aek Ledong': [2.615, 99.725],
+          'Aek Songsongan': [2.615, 99.425]
+        }
+      },
+      tbc: {
+        bounds: [[-7.08, 107.88], [-7.80, 108.45]],
+        boundary: [[108.12, -7.08], [108.23, -7.13], [108.35, -7.24], [108.43, -7.38], [108.41, -7.62], [108.37, -7.77], [108.16, -7.78], [107.98, -7.76], [107.90, -7.56], [107.91, -7.34], [107.99, -7.18]],
+        sites: {
+          'Pagerageung': [-7.115, 108.135], 'Ciawi': [-7.162, 108.165], 'Kadipaten': [-7.168, 108.115],
+          'Sukaresik': [-7.185, 108.195], 'Jamanis': [-7.222, 108.165], 'Sukahening': [-7.232, 108.125],
+          'Rajapolah': [-7.222, 108.195], 'Cisayong': [-7.258, 108.155], 'Cigalontang': [-7.335, 107.985],
+          'Sariwangi': [-7.295, 108.055], 'Leuwisari': [-7.315, 108.095], 'Sukaratu': [-7.278, 108.135],
+          'Singaparna': [-7.352, 108.112], 'Mangunreja': [-7.372, 108.082], 'Salawu': [-7.388, 107.985],
+          'Sukarame': [-7.382, 108.145], 'Cisaruni': [-7.328, 108.145], 'Tanjungjaya': [-7.415, 108.175],
+          'Manonjaya': [-7.352, 108.312], 'Gunungtanjung': [-7.415, 108.285], 'Cineam': [-7.362, 108.385],
+          'Karangjaya': [-7.412, 108.405], 'Taraju': [-7.458, 107.965], 'Puspahiang': [-7.448, 108.025],
+          'Bojonggambir': [-7.535, 107.945], 'Sodonghilir': [-7.528, 108.025], 'Parungponteng': [-7.515, 108.115],
+          'Sukaraja': [-7.458, 108.185], 'Jatiwaras': [-7.485, 108.245], 'Salopa': [-7.485, 108.315],
+          'Bojongasih': [-7.575, 108.075], 'Cibalong': [-7.545, 108.155], 'Culamega': [-7.635, 107.985],
+          'Bantarkanlong': [-7.635, 108.105], 'Cipatujah': [-7.735, 108.015], 'Karangnunggal': [-7.655, 108.175],
+          'Pancatengah': [-7.615, 108.265], 'Cikatomas': [-7.585, 108.345], 'Cikalong': [-7.735, 108.335]
+        }
+      },
+      tbp: {
+        bounds: [[-7.20, 109.24], [-7.48, 109.56]],
+        boundary: [[109.31, -7.20], [109.45, -7.20], [109.54, -7.24], [109.56, -7.35], [109.52, -7.43], [109.44, -7.47], [109.32, -7.46], [109.25, -7.39], [109.25, -7.28]],
+        sites: {
+          'Karangreja': [-7.232, 109.335], 'Karangjambu': [-7.235, 109.412], 'Rembang': [-7.272, 109.515],
+          'Karangmoncol': [-7.285, 109.458], 'Kutasari': [-7.335, 109.295], 'Bojongsari': [-7.332, 109.335],
+          'Mrebet': [-7.305, 109.365], 'Bobotsari': [-7.295, 109.405], 'Karanganyar': [-7.322, 109.438],
+          'Kertanegara': [-7.335, 109.485], 'Padamara': [-7.382, 109.295], 'Kalimanah': [-7.405, 109.335],
+          'Purbalingga': [-7.388, 109.365], 'Kaligondang': [-7.392, 109.415], 'Pengadegan': [-7.385, 109.465],
+          'Kejobong': [-7.375, 109.515], 'Kemangkon': [-7.445, 109.368], 'Bukateja': [-7.438, 109.435]
+        }
+      },
+      ht: {
+        bounds: [[-2.52, 114.88], [-2.92, 115.56]],
+        boundary: [[114.96, -2.54], [115.16, -2.54], [115.36, -2.60], [115.53, -2.72], [115.55, -2.84], [115.46, -2.90], [115.22, -2.88], [115.02, -2.81], [114.89, -2.71], [114.90, -2.60]],
+        sites: {
+          'Daha Utara': [-2.585, 115.045], 'Daha Barat': [-2.685, 114.945], 'Daha Selatan': [-2.715, 115.085],
+          'Kalumpang': [-2.755, 115.175], 'Simpur': [-2.805, 115.195], 'Kandangan': [-2.778, 115.263],
+          'Angkinang': [-2.742, 115.325], 'Sungai Raya': [-2.835, 115.255], 'Telaga Langsat': [-2.778, 115.385],
+          'Padang Batung': [-2.835, 115.355], 'Loksado': [-2.815, 115.495]
+        }
+      }
+    };
+
+    let currentGeoMode = 'all';
+    let selectedGeoId = null;
+    let leafletMap = null;
+    let leafletTileLayer = null;
+    let leafletDataLayer = null;
+    let idProvGeoJson = null;
+
+    const GEO_SCALES = {
+      dbd: ['#fee2e2', '#fca5a5', '#f87171', '#ef4444', '#b91c1c'],
+      malaria: ['#fef3c7', '#fde68a', '#fbbf24', '#d97706', '#92400e'],
+      tbc: ['#ede9fe', '#ddd6fe', '#a78bfa', '#7c3aed', '#4c1d95'],
+      tbp: ['#d1fae5', '#a7f3d0', '#34d399', '#059669', '#065f46'],
+      ht: ['#e0f2fe', '#bae6fd', '#38bdf8', '#0284c7', '#075985']
+    };
+
+    const GEO_ACCENT = {
+      all: '#3b82f6', dbd: '#dc2626', malaria: '#d97706', tbc: '#7c3aed', tbp: '#059669', ht: '#0284c7'
+    };
+
+    function clipLonLatHalfPlane(poly, a, b, c) {
+      const res = [];
+      for (let i = 0; i < poly.length; i++) {
+        const p1 = poly[i], p2 = poly[(i + 1) % poly.length];
+        const d1 = a * p1[0] + b * p1[1] - c;
+        const d2 = a * p2[0] + b * p2[1] - c;
+        if (d1 <= 0) {
+          res.push(p1);
+          if (d2 > 0) {
+            const t = d1 / (d1 - d2);
+            res.push([p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])]);
+          }
+        } else if (d2 <= 0) {
+          const t = d1 / (d1 - d2);
+          res.push([p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])]);
+        }
+      }
+      return res;
+    }
+
+    function buildGeoVoronoi(boundary, siteEntries) {
+      return siteEntries.map((s, idx) => {
+        let cell = boundary.map(p => [...p]);
+        for (let j = 0; j < siteEntries.length; j++) {
+          if (idx === j) continue;
+          const o = siteEntries[j];
+          const a = 2 * (o.lon - s.lon);
+          const b = 2 * (o.lat - s.lat);
+          const c = o.lon * o.lon + o.lat * o.lat - s.lon * s.lon - s.lat * s.lat;
+          cell = clipLonLatHalfPlane(cell, a, b, c);
+          if (cell.length === 0) break;
+        }
+        if (cell.length > 0) cell.push([...cell[0]]);
+        return { id: s.id, lat: s.lat, lon: s.lon, ring: cell };
+      });
+    }
+
+    function getGeoRegionData(mode) {
+      const cfg = GEO_COORDS[mode];
+      if (!cfg) return null;
+      const siteEntries = Object.entries(cfg.sites).map(([id, [lat, lon]]) => ({ id, lat, lon }));
+      const cells = buildGeoVoronoi(cfg.boundary, siteEntries);
+
+      if (mode === 'dbd') {
+        const agg = {};
+        D.forEach(d => {
+          const kc = d.p.replace(/\s+(01|02)$/, '').trim();
+          if (!agg[kc]) agg[kc] = { id: kc, name: 'Kec. ' + kc, val: 0, dead: 0, pkm: [] };
+          agg[kc].val += d.k; agg[kc].dead += d.m;
+          agg[kc].pkm.push(`${d.p} (${d.k} kasus${d.m ? ', ' + d.m + ' meninggal' : ''})`);
+        });
+        const items = cells.map(c => {
+          const st = agg[c.id] || { id: c.id, name: 'Kec. ' + c.id, val: 0, dead: 0, pkm: [] };
+          const cfr = st.val ? ((st.dead / st.val) * 100).toFixed(1) : '0.0';
+          return { ...c, ...st, subtext: `${st.dead} meninggal (CFR ${cfr}%)`, detail: `Faskes: ${st.pkm.join(' • ')}` };
+        });
+        const sr = [...items].sort((a, b) => b.val - a.val);
+        const topCfrPkm = [...D].filter(d => d.m > 0).sort((a, b) => b.c - a.c)[0];
+        return {
+          title: 'Kab. Kendal, Jawa Tengah',
+          subtitle: '20 Kecamatan • 30 Puskesmas (Tahun 2024)',
+          metricLabel: 'Kasus DBD',
+          total: sDK,
+          unit: 'kasus',
+          bounds: cfg.bounds,
+          items,
+          narrative: `<strong>Pola Spasial DBD Kendal (2024):</strong> Beban kasus tertinggi terkonsentrasi di selatan-timur yang berbatasan dengan Kota Semarang, dipimpin <strong>${sr[0].name} (${fm(sr[0].val)} kasus)</strong>, disusul <strong>${sr[1].name} (${fm(sr[1].val)})</strong> dan <strong>${sr[2].name} (${fm(sr[2].val)})</strong> di koridor Pantura. Fatalitas tertinggi tercatat di <strong>Pkm. ${topCfrPkm.p} (CFR ${topCfrPkm.c}%)</strong>.`
+        };
+      }
+
+      if (mode === 'malaria') {
+        const mapM = {}; M.forEach(d => { mapM[d.k] = d; });
+        const items = cells.map(c => {
+          const d = mapM[c.id] || { k: c.id, l: 0, p: 0, t: 0 };
+          return {
+            ...c, name: 'Kec. ' + d.k, val: d.t,
+            subtext: `Laki-laki: ${fm(d.l)} • Perempuan: ${fm(d.p)}`,
+            detail: d.t === 0 ? 'Status: Nol kasus (zona bebas lokal)' : `Kontribusi ${pc(d.t, sMT)}% dari total kasus Kab. Asahan`
+          };
+        });
+        const sr = [...items].sort((a, b) => b.val - a.val);
+        const top3Sum = sr.slice(0, 3).reduce((a, b) => a + b.val, 0);
+        return {
+          title: 'Kab. Asahan, Sumatera Utara',
+          subtitle: '25 Kecamatan • Portal Satu Data Asahan',
+          metricLabel: 'Kasus Malaria',
+          total: sMT,
+          unit: 'kasus',
+          bounds: cfg.bounds,
+          items,
+          narrative: `<strong>Pola Spasial Malaria Asahan:</strong> Klaster hiper-endemik sangat pekat di koridor pesisir timur Selat Malaka &amp; pusat kota: 3 wilayah teratas (<strong>${sr[0].id}: ${fm(sr[0].val)}</strong>, <strong>${sr[1].id}: ${fm(sr[1].val)}</strong>, dan <strong>${sr[2].id}: ${fm(sr[2].val)}</strong>) menyumbang <strong>${pc(top3Sum, sMT)}%</strong> total kasus kabupaten.`
+        };
+      }
+
+      if (mode === 'tbc') {
+        const agg = {};
+        T.forEach(d => {
+          let kc = d.f.replace(/^Pkm\s+/, '').trim();
+          if (kc === 'RSIA Respati' || kc === 'RSUD SMC' || kc === 'Tinewati') kc = 'Singaparna';
+          if (!agg[kc]) agg[kc] = { id: kc, val: 0, y21: 0, y22: 0 };
+          agg[kc].val += d.j;
+          if (d.y === 21) agg[kc].y21 += d.j; else agg[kc].y22 += d.j;
+        });
+        const items = cells.map(c => {
+          const st = agg[c.id] || { val: 0, y21: 0, y22: 0 };
+          const chg = st.y21 > 0 ? (((st.y22 - st.y21) / st.y21) * 100).toFixed(0) : (st.y22 > 0 ? '+100' : '0');
+          return {
+            ...c,
+            name: c.id === 'Singaparna' ? 'Kec. Singaparna & RS' : 'Kec. ' + c.id,
+            val: st.val,
+            subtext: `2021: ${st.y21} kasus → 2022: ${st.y22} kasus`,
+            detail: c.id === 'Singaparna' ? 'Mencakup Pkm Singaparna, Pkm Tinewati, RSUD SMC & RSIA Respati' : `Perubahan tahunan: ${chg > 0 && !String(chg).startsWith('+') ? '+' + chg : chg}% dibanding 2021`
+          };
+        });
+        const sr = [...items].sort((a, b) => b.val - a.val);
+        const tChg = sT1 ? (((sT2 - sT1) / sT1) * 100).toFixed(1) : '0';
+        return {
+          title: 'Kab. Tasikmalaya, Jawa Barat',
+          subtitle: '39 Wilayah Kecamatan (42 Faskes) • Tahun 2021–2022',
+          metricLabel: 'Kasus TBC Anak',
+          total: sTT,
+          unit: 'kasus',
+          bounds: cfg.bounds,
+          items,
+          narrative: `<strong>Pola Spasial TBC Anak Tasikmalaya:</strong> Kasus meningkat tajam <strong>+${tChg}%</strong> pada 2022 (${fm(sT1)} → ${fm(sT2)} kasus) dengan konsentrasi utama di koridor barat–tengah: <strong>${sr[0].name} (${fm(sr[0].val)})</strong>, <strong>${sr[1].id} (${fm(sr[1].val)})</strong>, dan <strong>${sr[2].id} (${fm(sr[2].val)})</strong>.`
+        };
+      }
+
+      if (mode === 'tbp') {
+        const agg = {};
+        P.forEach(d => {
+          if (!agg[d.kc]) agg[d.kc] = { val: 0, td: 0, kl: 0, kp: 0, pkm: [] };
+          agg[d.kc].val += d.tt; agg[d.kc].td += d.td; agg[d.kc].kl += d.kl; agg[d.kc].kp += d.kp;
+          agg[d.kc].pkm.push(`${d.pk} (${d.tt})`);
+        });
+        const items = cells.map(c => {
+          const st = agg[c.id] || { val: 0, td: 0, kl: 0, kp: 0, pkm: [] };
+          const posRate = st.td ? ((st.val / st.td) * 100).toFixed(1) : '0.0';
+          return {
+            ...c, name: 'Kec. ' + c.id, val: st.val, td: st.td,
+            subtext: `Terduga diperiksa: ${fm(st.td)} (Positif ${posRate}%)`,
+            detail: `L: ${st.kl}, P: ${st.kp} • ${st.pkm.join(', ')}`
+          };
+        });
+        const sr = [...items].sort((a, b) => b.val - a.val);
+        const topScreen = [...items].sort((a, b) => b.td - a.td)[0];
+        return {
+          title: 'Kab. Purbalingga, Jawa Tengah',
+          subtitle: '18 Kecamatan • 22 Puskesmas',
+          metricLabel: 'Kasus TB Paru',
+          total: sPT,
+          unit: 'kasus',
+          bounds: cfg.bounds,
+          items,
+          narrative: `<strong>Pola Spasial TB Paru Purbalingga:</strong> Penemuan kasus tertinggi terkonsentrasi di sabuk tengah-utara lereng Gn. Slamet, yakni <strong>Kec. ${sr[0].id} (${fm(sr[0].val)} kasus)</strong>, <strong>${sr[1].id} (${fm(sr[1].val)})</strong>, dan <strong>${sr[2].id} (${fm(sr[2].val)})</strong>. Skrining terduga terbanyak berada di <strong>Kec. ${topScreen.id} (${fm(topScreen.td)} orang)</strong>.`
+        };
+      }
+
+      if (mode === 'ht') {
+        const agg = {};
+        H.forEach(d => {
+          if (!agg[d.kc]) agg[d.kc] = { e: 0, t: 0, pkm: [] };
+          agg[d.kc].e += d.e; agg[d.kc].t += d.t;
+          agg[d.kc].pkm.push(`${d.pk} (${d.pc.toFixed(1)}%)`);
+        });
+        const items = cells.map(c => {
+          const st = agg[c.id] || { e: 0, t: 0, pkm: [] };
+          const cap = st.e ? ((st.t / st.e) * 100).toFixed(1) : '0.0';
+          return {
+            ...c, name: 'Kec. ' + c.id, val: st.e, cap: +cap,
+            subtext: `Terlayani: ${fm(st.t)} dari ${fm(st.e)} (${cap}%)`,
+            detail: `Puskesmas: ${st.pkm.join(' • ')}`
+          };
+        });
+        const sr = [...items].sort((a, b) => b.val - a.val);
+        const lowCap = [...items].sort((a, b) => a.cap - b.cap)[0];
+        return {
+          title: 'Kab. Hulu Sungai Selatan (HSS), Kalsel',
+          subtitle: '11 Kecamatan • 21 Puskesmas (Tahun 2024)',
+          metricLabel: 'Estimasi Penderita',
+          total: sHE,
+          unit: 'est.',
+          bounds: cfg.bounds,
+          items,
+          narrative: `<strong>Pola Spasial Hipertensi HSS (2024):</strong> Estimasi beban penderita tertinggi berada di kawasan pusat kota &amp; dataran rendah: <strong>${sr[0].id} (${fm(sr[0].val)})</strong>, <strong>${sr[1].id} (${fm(sr[1].val)})</strong>, dan <strong>${sr[2].id} (${fm(sr[2].val)})</strong>. Sebaliknya, wilayah pegunungan Meratus <strong>Kec. ${lowCap.id}</strong> mencatat capaian terendah (${lowCap.cap}%).`
+        };
+      }
+      return null;
+    }
+
+    function getNationalItems() {
+      const topM = [...M].sort((a, b) => b.t - a.t)[0];
+      const dAgg = {}; D.forEach(d => { const k = d.p.replace(/\s+(01|02)$/, ''); dAgg[k] = (dAgg[k] || 0) + d.k; });
+      const topDKc = Object.entries(dAgg).sort((a, b) => b[1] - a[1])[0];
+      const pAgg = {}; P.forEach(d => { pAgg[d.kc] = (pAgg[d.kc] || 0) + d.tt; });
+      const topPKc = Object.entries(pAgg).sort((a, b) => b[1] - a[1])[0];
+      const tAgg = {}; T.forEach(d => { const k = d.f; tAgg[k] = (tAgg[k] || 0) + d.j; });
+      const topTF = Object.entries(tAgg).sort((a, b) => b[1] - a[1])[0];
+
+      return [
+        {
+          id: 'malaria', dir: 'right', off: [10, 0],
+          name: 'Kab. Asahan (Sumatera Utara)', disease: 'Malaria',
+          val: sMT, unit: 'kasus', color: '#d97706', lat: 2.983, lon: 99.622,
+          topKc: `Kec. ${topM.k} (${fm(topM.t)})`,
+          subtext: `Hotspot tertinggi: Kec. ${topM.k} (${fm(topM.t)} kasus)`,
+          detail: '25 Kecamatan • Dominasi pesisir timur & perkotaan Kisaran'
+        },
+        {
+          id: 'dbd', dir: 'top', off: [0, -10],
+          name: 'Kab. Kendal (Jawa Tengah)', disease: 'DBD (2024)',
+          val: sDK, unit: 'kasus', color: '#dc2626', lat: -6.956, lon: 110.175,
+          topKc: `Kec. ${topDKc[0]} (${fm(topDKc[1])})`,
+          subtext: `Hotspot tertinggi: Kec. ${topDKc[0]} (${fm(topDKc[1])} kasus) • CFR ${sCFR}%`,
+          detail: '20 Kecamatan (30 Puskesmas) • Klaster selatan & Pantura'
+        },
+        {
+          id: 'tbp', dir: 'bottom', off: [0, 12],
+          name: 'Kab. Purbalingga (Jawa Tengah)', disease: 'TB Paru',
+          val: sPT, unit: 'kasus', color: '#059669', lat: -7.358, lon: 109.385,
+          topKc: `Kec. ${topPKc[0]} (${fm(topPKc[1])})`,
+          subtext: `Hotspot tertinggi: Kec. ${topPKc[0]} (${fm(topPKc[1])} kasus)`,
+          detail: `18 Kecamatan • Dari ${fm(sPTd)} terduga diperiksa`
+        },
+        {
+          id: 'tbc', dir: 'left', off: [-10, 0],
+          name: 'Kab. Tasikmalaya (Jawa Barat)', disease: 'TBC Anak (2021–2022)',
+          val: sTT, unit: 'kasus', color: '#7c3aed', lat: -7.390, lon: 108.115,
+          topKc: `${topTF[0]} (${fm(topTF[1])})`,
+          subtext: `Faskes tertinggi: ${topTF[0]} (${fm(topTF[1])} kasus)`,
+          detail: '42 Faskes • Kenaikan kasus signifikan pada tahun 2022'
+        },
+        {
+          id: 'ht', dir: 'top', off: [0, -10],
+          name: 'Kab. HSS (Kalimantan Selatan)', disease: 'Hipertensi (2024)',
+          val: sHE, unit: 'estimasi', color: '#0284c7', lat: -2.768, lon: 115.225,
+          topKc: `Capaian ${sHP}%`,
+          subtext: `Terlayani ${fm(sHT)} jiwa (${sHP}%) • Gap: Pkm Loksado`,
+          detail: '11 Kecamatan (21 Puskesmas) • Beban tertinggi di Kandangan'
+        }
+      ];
+    }
+
+    function getChoroplethColor(val, maxVal, scale) {
+      if (!maxVal || val <= 0) return '#1e293b';
+      const ratio = val / maxVal;
+      if (ratio >= 0.72) return scale[4];
+      if (ratio >= 0.45) return scale[3];
+      if (ratio >= 0.25) return scale[2];
+      if (ratio >= 0.08) return scale[1];
+      return scale[0];
+    }
+
+    function updateLeafletTileTheme() {
+      if (!leafletMap) return;
+      const baseUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}';
+      const refUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}';
+      if (leafletTileLayer) leafletMap.removeLayer(leafletTileLayer);
+      leafletTileLayer = L.layerGroup([
+        L.tileLayer(baseUrl, {
+          attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+          maxZoom: 16
+        }),
+        L.tileLayer(refUrl, {
+          maxZoom: 16,
+          opacity: 0.75,
+          pane: 'overlayPane'
+        })
+      ]).addTo(leafletMap);
+    }
+
+    function ensureLeafletMap() {
+      if (typeof L === 'undefined') return null;
+      if (leafletMap) return leafletMap;
+      const el = document.getElementById('geoLeaflet');
+      if (!el) return null;
+      leafletMap = L.map(el, {
+        center: [-2.2, 117.5],
+        zoom: 5,
+        minZoom: 4,
+        maxZoom: 16,
+        zoomControl: true,
+        scrollWheelZoom: true,
+        doubleClickZoom: true,
+        touchZoom: true,
+        boxZoom: true,
+        wheelPxPerZoomLevel: 85
+      });
+      updateLeafletTileTheme();
+      leafletDataLayer = L.layerGroup().addTo(leafletMap);
+
+      fetch('https://raw.githubusercontent.com/superpikar/indonesia-geojson/master/indonesia-province-simple.json')
+        .then(r => r.ok ? r.json() : null)
+        .then(gj => {
+          if (gj) {
+            idProvGeoJson = gj;
+            if (currentGeoMode === 'all') renderGeoMap(false);
+          }
+        }).catch(() => { });
+      return leafletMap;
+    }
+
+    function switchGeoView(mode) {
+      currentGeoMode = mode;
+      selectedGeoId = null;
+      document.querySelectorAll('#geoPills .geo-pill').forEach(btn => {
+        btn.classList.toggle('on', btn.dataset.geo === mode);
+      });
+      renderGeoMap(true);
+    }
+
+    function resetGeoZoom() {
+      renderGeoMap(true);
+    }
+
+    function openActiveDiseaseViz() {
+      const targetTabMap = { all: 'vd', dbd: 'vd', malaria: 'vm', tbc: 'vt', tbp: 'vp', ht: 'vh' };
+      const vt = targetTabMap[currentGeoMode] || 'vd';
+      nav('viz');
+      const tabBtn = document.querySelector(`#vTabs .tab[data-vt="${vt}"]`);
+      if (tabBtn) tabBtn.click();
+    }
+
+    function renderGeoMap(shouldFit = true) {
+      const map = ensureLeafletMap();
+      const mode = currentGeoMode;
+      const accent = GEO_ACCENT[mode] || '#3b82f6';
+      const backBtn = document.getElementById('geoBackBtn');
+      const locBadge = document.getElementById('geoLocBadge');
+      const topBadge = document.getElementById('geoTopBadge');
+      const legendEl = document.getElementById('geoLegendScale');
+      const spotEl = document.getElementById('geoSpot');
+      const rankEl = document.getElementById('geoRankBox');
+      const narEl = document.getElementById('geoNarrative');
+
+      if (!spotEl) return;
+
+      if (map && leafletDataLayer) {
+        leafletDataLayer.clearLayers();
+      }
+
+      if (mode === 'all') {
+        backBtn.style.display = 'none';
+        locBadge.innerHTML = '<i class="fas fa-globe-asia" style="color:#3b82f6"></i> Peta Indonesia &bull; 5 Kabupaten/Kota Fokus';
+        topBadge.textContent = 'Ringkasan Nasional';
+        topBadge.style.background = '#3b82f6';
+
+        const natItems = getNationalItems();
+
+        if (map && leafletDataLayer) {
+          if (shouldFit) {
+            map.fitBounds([[-10.4, 95.0], [5.8, 141.0]], { padding: [18, 18] });
+          }
+
+          if (idProvGeoJson) {
+            const provCfg = {
+              'SUMATERA UTARA': { color: '#f59e0b', mode: 'malaria', title: 'Sumatera Utara — Kab. Asahan', sub: `Malaria: ${fm(sMT)} kasus` },
+              'JAWA BARAT': { color: '#7c3aed', mode: 'tbc', title: 'Jawa Barat — Kab. Tasikmalaya', sub: `TBC Anak: ${fm(sTT)} kasus` },
+              'JAWA TENGAH': { color: '#dc2626', mode: 'dbd', title: 'Jawa Tengah — Kab. Kendal & Purbalingga', sub: `DBD Kendal: ${fm(sDK)} | TB Paru Purbalingga: ${fm(sPT)}` },
+              'KALIMANTAN SELATAN': { color: '#0284c7', mode: 'ht', title: 'Kalimantan Selatan — Kab. HSS', sub: `Hipertensi: ${fm(sHE)} estimasi (${sHP}%)` }
+            };
+            const getPName = props => String(props.Propinsi || props.provinsi || props.PROVINSI || props.NAME_1 || props.name || '').toUpperCase().trim();
+            L.geoJSON(idProvGeoJson, {
+              style: feat => {
+                const cfg = provCfg[getPName(feat.properties || {})];
+                if (cfg) {
+                  return { color: cfg.color, weight: 1.8, fillColor: cfg.color, fillOpacity: 0.34 };
+                }
+                return { color: '#334155', weight: 0.6, fillColor: 'transparent', fillOpacity: 0 };
+              },
+              onEachFeature: (feat, layer) => {
+                const cfg = provCfg[getPName(feat.properties || {})];
+                if (cfg) {
+                  layer.bindTooltip(`<strong>${cfg.title}</strong><br>${cfg.sub}<br><small>Klik untuk melihat peta kecamatan</small>`, { className: 'geo-custom-tip', sticky: true });
+                  layer.on('mouseover', () => layer.setStyle({ fillOpacity: 0.54, weight: 2.5 }));
+                  layer.on('mouseout', () => layer.setStyle({ fillOpacity: 0.34, weight: 1.8 }));
+                  layer.on('click', () => switchGeoView(cfg.mode));
+                }
+              }
+            }).addTo(leafletDataLayer);
+          }
+
+          natItems.forEach(pt => {
+            const size = pt.id === 'malaria' ? 18 : (pt.id === 'ht' ? 16 : 15);
+            const icon = L.divIcon({
+              className: '',
+              html: `<div class="geo-marker-pulse" style="width:${size}px;height:${size}px;color:${pt.color}"><div class="geo-marker-ring"></div><div class="geo-marker-core" style="background:${pt.color}"></div></div>`,
+              iconSize: [size, size],
+              iconAnchor: [size / 2, size / 2]
+            });
+            const m = L.marker([pt.lat, pt.lon], { icon }).addTo(leafletDataLayer);
+            m.bindTooltip(
+              `<div style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:${pt.color};display:inline-block"></span><strong>${pt.name}</strong></div><div style="font-weight:700">${pt.disease}: ${fm(pt.val)} ${pt.unit}</div><div style="font-size:10.5px;color:#cbd5e1">${pt.subtext}<br><em>Klik untuk buka peta kecamatan</em></div>`,
+              { className: 'geo-custom-tip', direction: 'top', offset: [0, -8] }
+            );
+            L.tooltip({
+              permanent: true,
+              direction: pt.dir,
+              offset: pt.off,
+              className: 'geo-lbl-pill'
+            }).setLatLng([pt.lat, pt.lon])
+              .setContent(`<span style="color:${pt.color}">${pt.disease.split('(')[0].trim()}</span> &bull; ${pt.name.split('(')[0].replace('Kab. ', '').trim()}`)
+              .addTo(leafletDataLayer);
+            m.on('click', () => switchGeoView(pt.id));
+          });
+        }
+
+        legendEl.innerHTML = natItems.map(n => `<span class="geo-scale-item" style="cursor:pointer" onclick="switchGeoView('${n.id}')"><span class="geo-swatch" style="background:${n.color};border-radius:50%;width:10px;height:10px"></span> ${n.disease}</span>`).join('');
+
+        const malNat = natItems.find(x => x.id === 'malaria');
+        const dbdNat = natItems.find(x => x.id === 'dbd');
+        spotEl.style.setProperty('--geo-col', '#dc2626');
+        spotEl.innerHTML = `
+          <div class="geo-spot-top">
+            <span class="geo-spot-tag">Klaster Penyakit Menular Tertinggi</span>
+            <span style="font-size:10.5px;color:var(--tx2);font-weight:600">5 Wilayah Fokus</span>
+          </div>
+          <h4>Malaria (Asahan) &amp; DBD (Kendal) Dominan</h4>
+          <div class="geo-spot-num">${fm(sMT)} <span style="font-size:12px;font-weight:600;color:var(--tx2)">Malaria</span> &bull; ${fm(sDK)} <span style="font-size:12px;font-weight:600;color:var(--tx2)">DBD</span></div>
+          <p class="geo-spot-desc">Secara absolut, klaster penularan tertinggi berada pada <strong>${malNat.topKc}</strong> di Kab. Asahan dan <strong>${dbdNat.topKc}</strong> di Kab. Kendal. Klik provinsi berwarna atau pilih tab penyakit di atas untuk menelusuri peta tingkat kecamatan.</p>
+        `;
+
+        const maxNatInf = Math.max(...natItems.filter(x => x.id !== 'ht').map(x => x.val), 1);
+        rankEl.innerHTML = `
+          <h5><span>Wilayah Pemantauan</span><span>Klik untuk Zoom</span></h5>
+          ${natItems.map((x, idx) => `
+            <div class="geo-rank-row" onclick="switchGeoView('${x.id}')">
+              <span class="geo-rank-no" style="background:${x.color}">${idx + 1}</span>
+              <span style="font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${x.disease} <small style="color:var(--tx2);font-weight:400">(${x.name.split('(')[0].trim()})</small></span>
+              <div class="geo-rank-bar"><span style="width:${x.id === 'ht' ? 100 : Math.max(12, (x.val / maxNatInf) * 100).toFixed(0)}%;background:${x.color}"></span></div>
+              <strong style="color:${x.color};font-variant-numeric:tabular-nums">${fm(x.val)}</strong>
+            </div>
+          `).join('')}
+        `;
+
+        narEl.innerHTML = `<strong>Interpretasi Spasial Lintas Wilayah:</strong> Peta geografis interaktif ini memetakan 5 dataset terbuka di <strong>4 provinsi</strong> (Sumatera Utara, Jawa Barat, Jawa Tengah, dan Kalimantan Selatan). Penyakit menular menunjukkan pengelompokan geografis (<em>spatial clustering</em>) di kawasan pesisir dan perkotaan padat. <em>Catatan: tiap dataset berasal dari periode &amp; populasi berbeda sehingga dianalisis per wilayah.</em>`;
+        return;
+      }
+
+      // --- REGENCY KECAMATAN CHOROPLETH VIEW ---
+      const reg = getGeoRegionData(mode);
+      if (!reg) return;
+
+      backBtn.style.display = 'inline-flex';
+      locBadge.innerHTML = `<i class="fas fa-map-marker-alt" style="color:${accent}"></i> ${reg.title} &bull; ${reg.subtitle.split('•')[0].trim()}`;
+      topBadge.textContent = reg.metricLabel;
+      topBadge.style.background = accent;
+
+      const scale = GEO_SCALES[mode];
+      const sorted = [...reg.items].sort((a, b) => b.val - a.val);
+      const maxVal = sorted[0] ? sorted[0].val : 1;
+      const topItem = sorted[0];
+      const activeItem = selectedGeoId ? (reg.items.find(x => x.id === selectedGeoId) || topItem) : topItem;
+
+      if (map && leafletDataLayer) {
+        if (shouldFit) {
+          map.flyToBounds(reg.bounds, { padding: [22, 22], duration: 0.55 });
+        }
+
+        const fc = {
+          type: 'FeatureCollection',
+          features: reg.items.filter(x => x.ring && x.ring.length >= 4).map(x => ({
+            type: 'Feature',
+            properties: { id: x.id, name: x.name, val: x.val, subtext: x.subtext, detail: x.detail },
+            geometry: { type: 'Polygon', coordinates: [x.ring] }
+          }))
+        };
+
+        L.geoJSON(fc, {
+          style: feat => {
+            const fill = getChoroplethColor(feat.properties.val, maxVal, scale);
+            const isSel = activeItem && activeItem.id === feat.properties.id;
+            return {
+              color: isSel ? '#f8fafc' : 'rgba(15,23,42,0.75)',
+              weight: isSel ? 2.8 : 1.4,
+              opacity: 1,
+              fillColor: fill,
+              fillOpacity: isSel ? 0.82 : 0.65
+            };
+          },
+          onEachFeature: (feat, layer) => {
+            const p = feat.properties;
+            layer.bindTooltip(
+              `<div style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:${accent};display:inline-block"></span><strong>${p.name}</strong></div><div style="font-weight:700">${fm(p.val)} ${reg.unit} (${pc(p.val, reg.total)}%)</div><div style="font-size:10.5px;color:#cbd5e1">${p.subtext}</div>`,
+              { className: 'geo-custom-tip', sticky: true }
+            );
+            layer.on('click', () => selectGeoDistrict(p.id));
+            layer.on('mouseover', () => layer.setStyle({ fillOpacity: 0.88, weight: 2.6 }));
+            layer.on('mouseout', () => {
+              const isSel = activeItem && activeItem.id === p.id;
+              layer.setStyle({ fillOpacity: isSel ? 0.82 : 0.65, weight: isSel ? 2.8 : 1.4 });
+            });
+          }
+        }).addTo(leafletDataLayer);
+
+        // Sleek pulse beacon on #1 Episenter + crisp label ONLY on #1 Episenter & selected district
+        reg.items.forEach(item => {
+          const isTop = item.id === topItem.id;
+          const isSel = item.id === activeItem.id;
+          if (isTop) {
+            const pulseIcon = L.divIcon({
+              className: '',
+              html: `<div class="geo-marker-pulse" style="width:16px;height:16px;color:${accent}"><div class="geo-marker-ring"></div><div class="geo-marker-core" style="background:${accent}"></div></div>`,
+              iconSize: [16, 16],
+              iconAnchor: [8, 8]
+            });
+            L.marker([item.lat, item.lon], { icon: pulseIcon, interactive: false }).addTo(leafletDataLayer);
+          }
+          if (isTop || isSel) {
+            L.tooltip({
+              permanent: true,
+              direction: 'top',
+              offset: [0, isTop ? -12 : -4],
+              className: 'geo-lbl-pill'
+            }).setLatLng([item.lat, item.lon])
+              .setContent(`<span style="color:${accent}">${isTop ? '★ ' : ''}${item.id}</span>: ${fm(item.val)}`)
+              .addTo(leafletDataLayer);
+          }
+        });
+      }
+
+      const t1 = Math.round(maxVal * 0.08), t2 = Math.round(maxVal * 0.25), t3 = Math.round(maxVal * 0.45), t4 = Math.round(maxVal * 0.72);
+      legendEl.innerHTML = `
+        <span style="font-weight:700;color:var(--tx)">Intensitas:</span>
+        <span class="geo-scale-item"><span class="geo-swatch" style="background:${scale[0]}"></span> 0–${fm(t1)}</span>
+        <span class="geo-scale-item"><span class="geo-swatch" style="background:${scale[1]}"></span> ${fm(t1 + 1)}–${fm(t2)}</span>
+        <span class="geo-scale-item"><span class="geo-swatch" style="background:${scale[2]}"></span> ${fm(t2 + 1)}–${fm(t3)}</span>
+        <span class="geo-scale-item"><span class="geo-swatch" style="background:${scale[3]}"></span> ${fm(t3 + 1)}–${fm(t4)}</span>
+        <span class="geo-scale-item"><span class="geo-swatch" style="background:${scale[4]}"></span> &gt;${fm(t4)} (Episenter)</span>
+      `;
+
+      const isTopSpot = activeItem.id === topItem.id;
+      spotEl.style.setProperty('--geo-col', accent);
+      spotEl.innerHTML = `
+        <div class="geo-spot-top">
+          <span class="geo-spot-tag">${isTopSpot ? 'Episenter Kasus Tertinggi #1' : 'Wilayah Terpilih'}</span>
+          <span style="font-size:10.5px;color:var(--tx2);font-weight:700">${pc(activeItem.val, reg.total)}% dari Total</span>
+        </div>
+        <h4>${activeItem.name}</h4>
+        <div class="geo-spot-num">${fm(activeItem.val)} <span style="font-size:12px;font-weight:600;color:var(--tx2)">${reg.unit}</span></div>
+        <p class="geo-spot-desc"><strong>${activeItem.subtext}</strong><br>${activeItem.detail}</p>
+      `;
+
+      const top5 = sorted.slice(0, 5);
+      rankEl.innerHTML = `
+        <h5><span>Top 5 Kecamatan Tertinggi</span><span>${reg.metricLabel}</span></h5>
+        ${top5.map((x, idx) => `
+          <div class="geo-rank-row ${activeItem.id === x.id ? 'active' : ''}" onclick="selectGeoDistrict('${x.id}')">
+            <span class="geo-rank-no" style="background:${accent};opacity:${(1 - idx * 0.13).toFixed(2)}">${idx + 1}</span>
+            <span style="font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${x.id}</span>
+            <div class="geo-rank-bar"><span style="width:${Math.max(8, (x.val / Math.max(maxVal, 1)) * 100).toFixed(1)}%;background:${accent}"></span></div>
+            <strong style="color:${accent};font-variant-numeric:tabular-nums">${fm(x.val)}</strong>
+          </div>
+        `).join('')}
+      `;
+
+      narEl.innerHTML = reg.narrative;
+    }
+
+    function selectGeoDistrict(id) {
+      selectedGeoId = (selectedGeoId === id) ? null : id;
+      renderGeoMap(false);
+    }
+
+    /* DATA TABLE (DATASET TAB) */
+    let tD2 = [], tHd = [], tP = 1, tSc = -1, tSa = true; const PG = 15;
+    function gDS(k) {
+      switch (k) {
+        case 'malaria': return { h: ['Kecamatan', 'Laki-laki', 'Perempuan', 'Total Kasus'], r: M.map(d => [d.k, d.l, d.p, d.t]) };
+        case 'tbc': return { h: ['Faskes Pelayanan', 'Tahun', 'Jumlah Kasus'], r: T.map(d => [d.f, '20' + d.y, d.j]) };
+        case 'dbd': return { h: ['Puskesmas', 'Jumlah Kasus', 'Meninggal', 'CFR (%)'], r: D.map(d => [d.p, d.k, d.m, d.c]) };
+        case 'ht': return { h: ['Kecamatan', 'Puskesmas', 'Estimasi Penderita', 'Mendapat Pelayanan', 'Capaian (%)'], r: H.map(d => [d.kc, d.pk, d.e, d.t, d.pc.toFixed(1)]) };
+        case 'tbp': return { h: ['Kecamatan', 'Puskesmas', 'Terduga Diperiksa', 'Kasus L', 'Kasus P', 'Total Kasus'], r: P.map(d => [d.kc, d.pk, d.td, d.kl, d.kp, d.tt]) };
+        case 'custom':
+          if (customDS) return { h: customDS.headers, r: customDS.rows };
+          return { h: ['Kolom'], r: [['Belum ada data diunggah']] };
+      }
+    }
+    function rTbl() {
+      const { h, r } = gDS(document.getElementById('tSel').value); const q = document.getElementById('tSrch').value.toLowerCase(); tHd = h; let f = r;
+      if (q) f = r.filter(x => x.some(c => String(c).toLowerCase().includes(q)));
+      if (tSc >= 0) f.sort((a, b) => { const va = isNaN(a[tSc]) ? a[tSc] : +a[tSc], vb = isNaN(b[tSc]) ? b[tSc] : +b[tSc]; return va < vb ? (tSa ? -1 : 1) : va > vb ? (tSa ? 1 : -1) : 0 });
+      tD2 = f; const tp = Math.ceil(f.length / PG) || 1; if (tP > tp) tP = tp; const st = (tP - 1) * PG, pg = f.slice(st, st + PG);
+      document.getElementById('tHeadMain').innerHTML = `<tr>${h.map((x, i) => `<th onclick="tSc===${i}?tSa=!tSa:(tSc=${i},tSa=true);rTbl()">${x} ${tSc === i ? (tSa ? '&#9650;' : '&#9660;') : ''}</th>`).join('')}</tr>`;
+      document.getElementById('tB').innerHTML = pg.length ? pg.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${h.length}" style="text-align:center;padding:26px;color:var(--tx2)">Tidak ada data cocok</td></tr>`;
+      document.getElementById('tPg').innerHTML = `<button ${tP <= 1 ? 'disabled' : ''} onclick="tP--;rTbl()">Sebelumnya</button><span>Hal ${tP}/${tp} (${f.length} baris)</span><button ${tP >= tp ? 'disabled' : ''} onclick="tP++;rTbl()">Selanjutnya</button>`;
+    }
+    function dlCSV() { let csv = '\uFEFF' + tHd.join(';') + '\n'; tD2.forEach(r => csv += r.join(';') + '\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'data_' + document.getElementById('tSel').value + '.csv'; a.click() }
+    function bLap() { const fl = document.getElementById('fndL'); if (!fl) return; document.getElementById('lapC').innerHTML = `<h4 style="margin-bottom:8px">Ringkasan Temuan Utama untuk Artikel Ilmiah</h4><ol style="margin-left:18px">${Array.from(fl.querySelectorAll('li')).map(li => `<li style="margin-bottom:8px">${li.textContent.replace(/^\d+/, '')}</li>`).join('')}</ol><p style="margin-top:12px;font-style:italic;color:var(--tx2)">Kelima dataset berasal dari daerah dan periode yang berbeda, sehingga analisis difokuskan pada pola internal masing-masing wilayah.</p>` }
+    function bDl() {
+      const ids = ['cM1', 'cM2', 'cM3', 'cM4', 'cM5', 'cT1', 'cT2', 'cT3', 'cT4', 'cT5', 'cD1', 'cD2', 'cD3', 'cD4', 'cD5', 'cH1', 'cH2', 'cH3', 'cH4', 'cH5', 'cP1', 'cP2', 'cP3', 'cP4', 'cP5'];
+      let html = ids.map(id => `<button class="btn bp" onclick="dlP('${id}')" title="Unduh ${id}"><i class="fas fa-download"></i> ${id}</button>`).join('');
+      if (customDS) {
+        html += '<br><div style="width:100%;margin-top:12px;margin-bottom:6px"><strong style="font-size:12px;color:var(--tx)">Grafik Dataset Baru (' + customDS.name + '):</strong></div>';
+        html += `<button class="btn bp" onclick="dlP('cCustomMain')" title="Unduh Grafik Kustom Utama"><i class="fas fa-download"></i> Grafik Kustom Utama</button> `;
+        html += `<button class="btn bp" onclick="dlP('cAuto1')" title="Unduh Auto Bar"><i class="fas fa-download"></i> Grafik Auto Bar</button> `;
+        html += `<button class="btn bp" onclick="dlP('cAuto2')" title="Unduh Auto Donut"><i class="fas fa-download"></i> Grafik Auto Donut</button> `;
+        html += `<button class="btn bp" onclick="dlP('cAuto3')" title="Unduh Auto Tren"><i class="fas fa-download"></i> Grafik Auto Tren</button>`;
+      }
+      html += '<br><div style="width:100%;margin-top:12px;margin-bottom:6px"><strong style="font-size:12px;color:var(--tx)">Unduh Data Tabel CSV:</strong></div>' + ['malaria', 'tbc', 'dbd', 'ht', 'tbp'].map(k => `<button class="btn bg" onclick="document.getElementById('tSel').value='${k}';rTbl();dlCSV()"><i class="fas fa-file-csv"></i> Unduh CSV ${k.toUpperCase()}</button>`).join(' ');
+      if (customDS) {
+        html += ` <button class="btn bg" onclick="dlCustomCSV()"><i class="fas fa-file-csv"></i> Unduh CSV ${customDS.name.toUpperCase()}</button>`;
+      }
+      document.getElementById('dlBs').innerHTML = html;
+    }
+    function dlP(id) { const c = document.getElementById(id); if (!c) return; const a = document.createElement('a'); a.href = c.toDataURL('image/png', 1); a.download = id + '.png'; a.click() }
+
+    /* ================================================================
+       VISUALISASI RAPI & TERSTRUKTUR (5 GRAFIK PER DATASET)
+       ================================================================ */
+    const CX = {};
+    function initViz() {
+      const a = document.querySelector('.tp.on'); if (!a) return; const id = a.id;
+      if (id === 'vm' && !CX.m1) iM(); if (id === 'vt' && !CX.t1) iT(); if (id === 'vd' && !CX.d1) iD(); if (id === 'vh' && !CX.h1) iH(); if (id === 'vp' && !CX.p1) iP();
+    }
+    const AN = () => oA ? 900 : 0;
+
+    /* ================================================================
+       ORIGINAL CHART DEFINITIONS & DYNAMIC VISUALIZATION SWITCHER
+       ================================================================ */
+    const origChartDefs = {
+      // --- TAB 1: MALARIA (ASAHAN) ---
+      cM1: function () {
+        const s = [...M].sort((a, b) => b.t - a.t);
+        const top10 = s.slice(0, 10);
+        const cols = grdArr(top10, '#b45309', '#fcd34d');
+        if (CX.m1) { CX.m1.destroy(); CX.m1 = null; }
+        CX.m1 = new Chart(document.getElementById('cM1'), {
+          type: 'bar',
+          data: { labels: top10.map(d => d.k), datasets: [{ label: 'Total Kasus', data: top10.map(d => d.t), backgroundColor: cols, borderRadius: 4 }] },
+          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${fm(c.raw)} kasus (${pc(c.raw, sMT)}%)` } }, datalabels: { display: true, color: '#fff', font: { weight: 'bold', size: 10 }, anchor: 'end', align: 'start', formatter: v => v > 30 ? fm(v) : '' } }, scales: { x: { grid: { display: false }, title: { display: true, text: 'Jumlah Kasus' } }, y: { grid: { display: false } } } }
+        });
+      },
+      cM2: function () {
+        if (CX.m2) { CX.m2.destroy(); CX.m2 = null; }
+        CX.m2 = new Chart(document.getElementById('cM2'), {
+          type: 'doughnut',
+          data: { labels: ['Laki-laki', 'Perempuan'], datasets: [{ data: [sML, sMP], backgroundColor: ['#b45309', '#f59e0b'], borderWidth: 2, borderColor: '#0f172a', hoverOffset: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '68%', animation: { duration: AN() }, plugins: { legend: { position: 'bottom', labels: { padding: 14, boxWidth: 12 } }, tooltip: { callbacks: { label: c => `${c.label}: ${fm(c.raw)} (${pc(c.raw, sMT)}%)` } }, datalabels: { display: true, color: '#fff', font: { weight: 'bold', size: 13 }, formatter: v => fm(v) } } }
+        });
+        const el = document.getElementById('cM2v'); if (el) el.textContent = fm(sMT);
+      },
+      cM3: function () {
+        const top8 = [...M].sort((a, b) => b.t - a.t).slice(0, 8);
+        if (CX.m3) { CX.m3.destroy(); CX.m3 = null; }
+        CX.m3 = new Chart(document.getElementById('cM3'), {
+          type: 'bar',
+          data: { labels: top8.map(d => d.k), datasets: [{ label: '% Laki-laki', data: top8.map(d => +(d.l / d.t * 100).toFixed(1)), backgroundColor: '#b45309' }, { label: '% Perempuan', data: top8.map(d => +(d.p / d.t * 100).toFixed(1)), backgroundColor: '#fcd34d' }] },
+          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10.5 } } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.raw}%` } }, datalabels: { display: false } }, scales: { x: { stacked: true, max: 100, grid: { display: false }, title: { display: true, text: 'Proporsi (%)' } }, y: { stacked: true, grid: { display: false } } } }
+        });
+      },
+      cM4: function () {
+        if (CX.m4) { CX.m4.destroy(); CX.m4 = null; }
+        CX.m4 = new Chart(document.getElementById('cM4'), {
+          type: 'bubble',
+          data: { datasets: [{ label: 'Kecamatan', data: M.filter(d => d.t > 0).map(d => ({ x: d.l, y: d.p, r: Math.max(Math.sqrt(d.t) * 0.7, 3), k: d.k })), backgroundColor: 'rgba(180,83,9,.35)', borderColor: '#b45309', borderWidth: 1.5 }] },
+          options: { responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.raw.k}: L=${c.raw.x}, P=${c.raw.y}, Total=${c.raw.x + c.raw.y}` } }, datalabels: { display: false } }, scales: { x: { title: { display: true, text: 'Laki-laki' }, grid: { color: 'rgba(255,255,255,.06)' } }, y: { title: { display: true, text: 'Perempuan' }, grid: { color: 'rgba(255,255,255,.06)' } } } }
+        });
+      },
+      cM5: function () {
+        const top5 = [...M].sort((a, b) => b.t - a.t).slice(0, 5);
+        if (CX.m5) { CX.m5.destroy(); CX.m5 = null; }
+        CX.m5 = new Chart(document.getElementById('cM5'), {
+          type: 'radar',
+          data: { labels: top5.map(d => d.k), datasets: [{ label: 'Laki-laki', data: top5.map(d => d.l), backgroundColor: 'rgba(180,83,9,.15)', borderColor: '#b45309', pointRadius: 4, borderWidth: 2 }, { label: 'Perempuan', data: top5.map(d => d.p), backgroundColor: 'rgba(245,158,11,.15)', borderColor: '#f59e0b', pointRadius: 4, borderWidth: 2 }] },
+          options: { responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }, datalabels: { display: false } }, scales: { r: { beginAtZero: true, ticks: { font: { size: 8.5 } }, pointLabels: { font: { size: 10, weight: '600' } } } } }
+        });
+      },
+
+      // --- TAB 2: TBC ANAK (TASIKMALAYA) ---
+      cT1: function () {
+        const ta = {}; T.forEach(d => { if (!ta[d.f]) ta[d.f] = { f: d.f, a: 0, b: 0, tot: 0 }; if (d.y === 21) ta[d.f].a += d.j; else ta[d.f].b += d.j; ta[d.f].tot += d.j; });
+        const top10 = Object.values(ta).sort((a, b) => b.tot - a.tot).slice(0, 10);
+        if (CX.t1) { CX.t1.destroy(); CX.t1 = null; }
+        CX.t1 = new Chart(document.getElementById('cT1'), {
+          type: 'bar',
+          data: { labels: top10.map(d => d.f), datasets: [{ label: '2021', data: top10.map(d => d.a), backgroundColor: '#7c3aed', borderRadius: 4, barPercentage: .45 }, { label: '2022', data: top10.map(d => d.b), backgroundColor: '#c4b5fd', borderRadius: 4, barPercentage: .45 }] },
+          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10.5 } } }, tooltip: { callbacks: { afterBody: c => `Total: ${top10[c[0].dataIndex].tot}` } }, datalabels: { display: false } }, scales: { x: { grid: { display: false }, title: { display: true, text: 'Jumlah Kasus' } }, y: { grid: { display: false } } } }
+        });
+      },
+      cT2: function () {
+        if (CX.t2) { CX.t2.destroy(); CX.t2 = null; }
+        CX.t2 = new Chart(document.getElementById('cT2'), {
+          type: 'doughnut',
+          data: { labels: ['Tahun 2021', 'Tahun 2022'], datasets: [{ data: [sT1, sT2], backgroundColor: ['#7c3aed', '#c4b5fd'], borderWidth: 2, borderColor: '#0f172a', hoverOffset: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '68%', animation: { duration: AN() }, plugins: { legend: { position: 'bottom', labels: { padding: 14, boxWidth: 12 } }, tooltip: { callbacks: { label: c => `${c.label}: ${fm(c.raw)} (${pc(c.raw, sTT)}%)` } }, datalabels: { display: true, color: '#fff', font: { weight: 'bold', size: 13 }, formatter: v => fm(v) } } }
+        });
+        const el = document.getElementById('cT2v'); if (el) el.textContent = fm(sTT);
+      },
+      cT3: function () {
+        const ta = {}; T.forEach(d => { if (!ta[d.f]) ta[d.f] = { f: d.f, a: 0, b: 0, tot: 0 }; if (d.y === 21) ta[d.f].a += d.j; else ta[d.f].b += d.j; ta[d.f].tot += d.j; });
+        const changes = Object.values(ta).filter(d => d.a > 0 || d.b > 0).map(d => ({ f: d.f, ch: d.b - d.a })).sort((a, b) => b.ch - a.ch).slice(0, 8);
+        if (CX.t3) { CX.t3.destroy(); CX.t3 = null; }
+        CX.t3 = new Chart(document.getElementById('cT3'), {
+          type: 'bar',
+          data: { labels: changes.map(d => d.f), datasets: [{ label: 'Perubahan Kasus', data: changes.map(d => d.ch), backgroundColor: changes.map(d => d.ch >= 0 ? 'rgba(220,38,38,.75)' : 'rgba(5,150,105,.75)'), borderRadius: 4 }] },
+          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => (c.raw >= 0 ? '+' : '') + c.raw + ' kasus' } }, datalabels: { display: true, font: { size: 9, weight: 'bold' }, color: c => c.dataset.data[c.dataIndex] >= 0 ? '#fca5a5' : '#6ee7b7', anchor: 'end', align: c => c.dataset.data[c.dataIndex] >= 0 ? 'end' : 'start', formatter: v => (v >= 0 ? '+' : '') + v } }, scales: { x: { grid: { color: 'rgba(255,255,255,.06)' }, title: { display: true, text: 'Merah = Naik, Hijau = Turun' } }, y: { grid: { display: false } } } }
+        });
+      },
+      cT4: function () {
+        const ta = {}; T.forEach(d => { if (!ta[d.f]) ta[d.f] = { f: d.f, a: 0, b: 0, tot: 0 }; if (d.y === 21) ta[d.f].a += d.j; else ta[d.f].b += d.j; ta[d.f].tot += d.j; });
+        const top6 = Object.values(ta).sort((a, b) => b.tot - a.tot).slice(0, 6);
+        const lCols = ['#7c3aed', '#dc2626', '#0284c7', '#059669', '#d97706', '#475569'];
+        if (CX.t4) { CX.t4.destroy(); CX.t4 = null; }
+        CX.t4 = new Chart(document.getElementById('cT4'), {
+          type: 'line',
+          data: { labels: ['2021', '2022'], datasets: top6.map((d, i) => ({ label: d.f, data: [d.a, d.b], borderColor: lCols[i], backgroundColor: lCols[i] + '20', fill: false, tension: .25, pointRadius: 4, borderWidth: 2 })) },
+          options: { responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { position: 'right', labels: { font: { size: 9.5 }, boxWidth: 10 } }, datalabels: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { color: 'rgba(255,255,255,.06)' }, title: { display: true, text: 'Kasus' } } } }
+        });
+      },
+      cT5: function () {
+        const ta = {}; T.forEach(d => { if (!ta[d.f]) ta[d.f] = { f: d.f, a: 0, b: 0, tot: 0 }; if (d.y === 21) ta[d.f].a += d.j; else ta[d.f].b += d.j; ta[d.f].tot += d.j; });
+        const top6 = Object.values(ta).sort((a, b) => b.tot - a.tot).slice(0, 6);
+        if (CX.t5) { CX.t5.destroy(); CX.t5 = null; }
+        CX.t5 = new Chart(document.getElementById('cT5'), {
+          type: 'polarArea',
+          data: { labels: top6.map(d => d.f), datasets: [{ data: top6.map(d => d.tot), backgroundColor: ['#7c3aedaa', '#8b5cf6aa', '#a78bfaaa', '#c4b5fdaa', '#ddd6feaa', '#6d28d9aa'] }] },
+          options: { responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { position: 'right', labels: { font: { size: 9.5 }, boxWidth: 10 } }, datalabels: { display: true, color: '#222', font: { weight: 'bold', size: 9.5 }, formatter: v => v } } }
+        });
+      },
+
+      // --- TAB 3: DBD (KENDAL 2024) ---
+      cD1: function () {
+        const s = [...D].sort((a, b) => b.k - a.k);
+        const top10 = s.slice(0, 10);
+        if (CX.d1) { CX.d1.destroy(); CX.d1 = null; }
+        CX.d1 = new Chart(document.getElementById('cD1'), {
+          type: 'bar',
+          data: { labels: top10.map(d => d.p), datasets: [{ label: 'Kasus Hidup', data: top10.map(d => d.k - d.m), backgroundColor: '#f87171', borderRadius: 4, stack: 's' }, { label: 'Meninggal', data: top10.map(d => d.m), backgroundColor: '#7f1d1d', borderRadius: 4, stack: 's' }] },
+          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10.5 } } }, tooltip: { callbacks: { afterBody: c => `Total: ${top10[c[0].dataIndex].k} | CFR: ${top10[c[0].dataIndex].c}%` } }, datalabels: { display: false } }, scales: { x: { stacked: true, grid: { display: false }, title: { display: true, text: 'Jumlah' } }, y: { stacked: true, grid: { display: false } } } }
+        });
+      },
+      cD2: function () {
+        const cfrVal = parseFloat(sCFR);
+        if (CX.d2) { CX.d2.destroy(); CX.d2 = null; }
+        CX.d2 = new Chart(document.getElementById('cD2'), {
+          type: 'doughnut',
+          data: { labels: ['CFR', 'Sisa'], datasets: [{ data: [cfrVal, 100 - cfrVal], backgroundColor: ['#dc2626', '#e2e8f0'], borderWidth: 0, circumference: 180, rotation: 270 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '74%', animation: { duration: AN() }, plugins: { legend: { display: false }, tooltip: { enabled: false }, datalabels: { display: false } } }
+        });
+        const el = document.getElementById('cD2v'); if (el) el.textContent = sCFR + '%';
+      },
+      cD3: function () {
+        const wd = D.filter(d => d.m > 0).sort((a, b) => b.c - a.c).slice(0, 8);
+        if (CX.d3) { CX.d3.destroy(); CX.d3 = null; }
+        CX.d3 = new Chart(document.getElementById('cD3'), {
+          type: 'bar',
+          data: { labels: wd.map(d => d.p), datasets: [{ label: 'CFR (%)', data: wd.map(d => d.c), backgroundColor: wd.map(d => d.c >= 10 ? '#7f1d1d' : d.c >= 5 ? '#b91c1c' : '#ef4444'), borderRadius: 4 }] },
+          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { display: false }, datalabels: { display: true, color: '#fff', font: { size: 9.5, weight: 'bold' }, anchor: 'center', align: 'center', formatter: v => v + '%' } }, scales: { x: { grid: { display: false }, title: { display: true, text: 'CFR (%)' } }, y: { grid: { display: false } } } }
+        });
+      },
+      cD4: function () {
+        if (CX.d4) { CX.d4.destroy(); CX.d4 = null; }
+        CX.d4 = new Chart(document.getElementById('cD4'), {
+          type: 'bubble',
+          data: { datasets: [{ label: 'Puskesmas', data: D.map(d => ({ x: d.k, y: d.m, r: Math.max(d.c * 1.3, 3), p: d.p })), backgroundColor: D.map(d => d.m > 0 ? 'rgba(220,38,38,.5)' : 'rgba(148,163,184,.35)'), borderColor: D.map(d => d.m > 0 ? '#991b1b' : '#64748b'), borderWidth: 1.5 }] },
+          options: { responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.raw.p}: Kasus=${c.raw.x}, Wafat=${c.raw.y}` } }, datalabels: { display: false } }, scales: { x: { title: { display: true, text: 'Jumlah Kasus' }, grid: { color: 'rgba(255,255,255,.06)' } }, y: { title: { display: true, text: 'Meninggal' }, grid: { color: 'rgba(255,255,255,.06)' } } } }
+        });
+      },
+      cD5: function () {
+        const sTop8 = [...D].sort((a, b) => b.k - a.k).slice(0, 8);
+        if (CX.d5) { CX.d5.destroy(); CX.d5 = null; }
+        CX.d5 = new Chart(document.getElementById('cD5'), {
+          type: 'bar',
+          data: { labels: sTop8.map(d => d.p), datasets: [{ type: 'bar', label: 'Kasus', data: sTop8.map(d => d.k), backgroundColor: 'rgba(220,38,38,.65)', borderRadius: 4, yAxisID: 'y' }, { type: 'line', label: 'CFR (%)', data: sTop8.map(d => d.c), borderColor: '#f59e0b', backgroundColor: '#f59e0b', pointRadius: 4, tension: .3, yAxisID: 'y1' }] },
+          options: { responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } }, datalabels: { display: false } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 35, font: { size: 9.5 } } }, y: { position: 'left', grid: { color: 'rgba(255,255,255,.06)' }, title: { display: true, text: 'Kasus' } }, y1: { position: 'right', grid: { display: false }, title: { display: true, text: 'CFR (%)' }, min: 0 } } }
+        });
+      },
+
+      // --- TAB 4: HIPERTENSI (HSS 2024) ---
+      cH1: function () {
+        const s = [...H].sort((a, b) => a.pc - b.pc);
+        const subset = [...s.slice(0, 5), ...s.slice(-5)];
+        if (CX.h1) { CX.h1.destroy(); CX.h1 = null; }
+        CX.h1 = new Chart(document.getElementById('cH1'), {
+          type: 'bar',
+          data: { labels: subset.map(d => `${d.pk} (${d.kc})`), datasets: [{ label: 'Deviasi dari Target 100%', data: subset.map(d => +(d.pc - 100).toFixed(1)), backgroundColor: subset.map(d => d.pc >= 100 ? 'rgba(5,150,105,.75)' : 'rgba(220,38,38,.75)'), borderRadius: 4 }] },
+          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `Capaian: ${subset[c.dataIndex].pc.toFixed(1)}% | Est: ${fm(subset[c.dataIndex].e)}` } }, datalabels: { display: true, font: { size: 9, weight: 'bold' }, color: c => subset[c.dataIndex].pc >= 100 ? '#6ee7b7' : '#fca5a5', anchor: 'end', align: c => subset[c.dataIndex].pc >= 100 ? 'end' : 'start', formatter: (v, c) => subset[c.dataIndex].pc.toFixed(1) + '%' } }, scales: { x: { grid: { color: 'rgba(255,255,255,.06)' }, title: { display: true, text: 'Deviasi dari 100% (Hijau = Tercapai, Merah = Belum)' } }, y: { grid: { display: false } } } }
+        });
+      },
+      cH2: function () {
+        const hpVal = parseFloat(sHP);
+        if (CX.h2) { CX.h2.destroy(); CX.h2 = null; }
+        CX.h2 = new Chart(document.getElementById('cH2'), {
+          type: 'doughnut',
+          data: { labels: ['Tercapai', 'Sisa'], datasets: [{ data: [Math.min(hpVal, 100), Math.max(100 - hpVal, 0)], backgroundColor: ['#0284c7', '#e2e8f0'], borderWidth: 0, circumference: 180, rotation: 270 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '74%', animation: { duration: AN() }, plugins: { legend: { display: false }, tooltip: { enabled: false }, datalabels: { display: false } } }
+        });
+        const el = document.getElementById('cH2v'); if (el) el.textContent = sHP + '%';
+      },
+      cH3: function () {
+        const km = {}; H.forEach(d => { if (!km[d.kc]) km[d.kc] = { e: 0, t: 0 }; km[d.kc].e += d.e; km[d.kc].t += d.t; });
+        const kn = Object.keys(km);
+        if (CX.h3) { CX.h3.destroy(); CX.h3 = null; }
+        CX.h3 = new Chart(document.getElementById('cH3'), {
+          type: 'bar',
+          data: { labels: kn, datasets: [{ label: 'Estimasi Penderita', data: kn.map(k => km[k].e), backgroundColor: 'rgba(2,132,199,.3)', borderColor: '#0284c7', borderWidth: 1, borderRadius: 4 }, { label: 'Mendapat Pelayanan', data: kn.map(k => km[k].t), backgroundColor: '#0284c7', borderRadius: 4 }] },
+          options: { responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } }, datalabels: { display: false } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 35, font: { size: 9.5 } } }, y: { grid: { color: 'rgba(255,255,255,.06)' }, title: { display: true, text: 'Penderita' } } } }
+        });
+      },
+      cH4: function () {
+        if (CX.h4) { CX.h4.destroy(); CX.h4 = null; }
+        CX.h4 = new Chart(document.getElementById('cH4'), {
+          type: 'bubble',
+          data: { datasets: [{ label: 'Puskesmas', data: H.map(d => ({ x: d.e, y: d.pc, r: Math.max(d.t / 750, 3.5), pk: d.pk })), backgroundColor: H.map(d => d.pc >= 100 ? 'rgba(5,150,105,.4)' : 'rgba(2,132,199,.4)'), borderColor: H.map(d => d.pc >= 100 ? '#059669' : '#0284c7'), borderWidth: 1.5 }] },
+          options: { responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.raw.pk}: Est=${fm(c.raw.x)}, Capaian=${c.raw.y.toFixed(1)}%` } }, datalabels: { display: false } }, scales: { x: { title: { display: true, text: 'Estimasi Penderita' }, grid: { color: 'rgba(255,255,255,.06)' } }, y: { title: { display: true, text: 'Capaian (%)' }, grid: { color: 'rgba(255,255,255,.06)' } } } }
+        });
+      },
+      cH5: function () {
+        const km = {}; H.forEach(d => { if (!km[d.kc]) km[d.kc] = { e: 0, t: 0 }; km[d.kc].e += d.e; km[d.kc].t += d.t; });
+        const kn = Object.keys(km);
+        const kpct = kn.map(k => +(km[k].t / km[k].e * 100).toFixed(1));
+        if (CX.h5) { CX.h5.destroy(); CX.h5 = null; }
+        CX.h5 = new Chart(document.getElementById('cH5'), {
+          type: 'radar',
+          data: { labels: kn, datasets: [{ label: 'Capaian (%)', data: kpct, backgroundColor: 'rgba(2,132,199,.15)', borderColor: '#0284c7', pointBackgroundColor: kpct.map(v => v >= 100 ? '#059669' : '#0284c7'), pointRadius: 4, borderWidth: 2 }, { label: 'Target 100%', data: kn.map(() => 100), borderColor: '#dc262688', borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false }] },
+          options: { responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 9.5 } } }, datalabels: { display: false } }, scales: { r: { beginAtZero: true, suggestedMax: 120, ticks: { font: { size: 8.5 } }, pointLabels: { font: { size: 9.5, weight: '600' } } } } }
+        });
+      },
+
+      // --- TAB 5: TB PARU (PURBALINGGA) ---
+      cP1: function () {
+        const ps = [...P].sort((a, b) => b.tt - a.tt);
+        const top10 = ps.slice(0, 10);
+        if (CX.p1) { CX.p1.destroy(); CX.p1 = null; }
+        CX.p1 = new Chart(document.getElementById('cP1'), {
+          type: 'bar',
+          data: { labels: top10.map(d => d.pk), datasets: [{ label: 'Kasus Laki-laki', data: top10.map(d => d.kl), backgroundColor: '#059669', borderRadius: 4, stack: 's' }, { label: 'Kasus Perempuan', data: top10.map(d => d.kp), backgroundColor: '#6ee7b7', borderRadius: 4, stack: 's' }] },
+          options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10.5 } } }, tooltip: { callbacks: { afterBody: c => `Total Kasus: ${top10[c[0].dataIndex].tt} | Terduga: ${top10[c[0].dataIndex].td}` } }, datalabels: { display: false } }, scales: { x: { stacked: true, grid: { display: false }, title: { display: true, text: 'Kasus' } }, y: { stacked: true, grid: { display: false } } } }
+        });
+      },
+      cP2: function () {
+        if (CX.p2) { CX.p2.destroy(); CX.p2 = null; }
+        CX.p2 = new Chart(document.getElementById('cP2'), {
+          type: 'doughnut',
+          data: { labels: ['Laki-laki', 'Perempuan'], datasets: [{ data: [sPL, sPP], backgroundColor: ['#059669', '#6ee7b7'], borderWidth: 2, borderColor: '#0f172a', hoverOffset: 6 }] },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '68%', animation: { duration: AN() }, plugins: { legend: { position: 'bottom', labels: { padding: 14, boxWidth: 12 } }, tooltip: { callbacks: { label: c => `${c.label}: ${fm(c.raw)} (${pc(c.raw, sPT)}%)` } }, datalabels: { display: true, color: '#fff', font: { weight: 'bold', size: 13 }, formatter: v => fm(v) } } }
+        });
+        const el = document.getElementById('cP2v'); if (el) el.textContent = fm(sPT);
+      },
+      cP3: function () {
+        const km = {}; P.forEach(d => { if (!km[d.kc]) km[d.kc] = { kc: d.kc, td: 0, kl: 0, kp: 0, tt: 0 }; km[d.kc].td += d.td; km[d.kc].kl += d.kl; km[d.kc].kp += d.kp; km[d.kc].tt += d.tt; });
+        const top8K = Object.values(km).sort((a, b) => b.tt - a.tt).slice(0, 8);
+        if (CX.p3) { CX.p3.destroy(); CX.p3 = null; }
+        CX.p3 = new Chart(document.getElementById('cP3'), {
+          type: 'bar',
+          data: { labels: top8K.map(d => d.kc), datasets: [{ label: 'Terduga Diperiksa', data: top8K.map(d => d.td), backgroundColor: 'rgba(110,231,183,.45)', borderColor: '#059669', borderWidth: 1, borderRadius: 4 }, { label: 'Kasus Positif', data: top8K.map(d => d.tt), backgroundColor: '#059669', borderRadius: 4 }] },
+          options: { responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } }, datalabels: { display: false } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 35, font: { size: 9.5 } } }, y: { grid: { color: 'rgba(255,255,255,.06)' } } } }
+        });
+      },
+      cP4: function () {
+        if (CX.p4) { CX.p4.destroy(); CX.p4 = null; }
+        CX.p4 = new Chart(document.getElementById('cP4'), {
+          type: 'bubble',
+          data: { datasets: [{ label: 'Puskesmas', data: P.map(d => ({ x: d.td, y: d.tt, r: Math.max(d.tt * 0.35, 3.5), pk: d.pk })), backgroundColor: 'rgba(5,150,105,.35)', borderColor: '#059669', borderWidth: 1.5 }] },
+          options: { responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.raw.pk}: Terduga=${fm(c.raw.x)}, Kasus=${c.raw.y}` } }, datalabels: { display: false } }, scales: { x: { title: { display: true, text: 'Terduga Diperiksa' }, grid: { color: 'rgba(255,255,255,.06)' } }, y: { title: { display: true, text: 'Total Kasus' }, grid: { color: 'rgba(255,255,255,.06)' } } } }
+        });
+      },
+      cP5: function () {
+        const km = {}; P.forEach(d => { if (!km[d.kc]) km[d.kc] = { kc: d.kc, td: 0, kl: 0, kp: 0, tt: 0 }; km[d.kc].td += d.td; km[d.kc].kl += d.kl; km[d.kc].kp += d.kp; km[d.kc].tt += d.tt; });
+        const top8K = Object.values(km).sort((a, b) => b.tt - a.tt).slice(0, 8);
+        if (CX.p5) { CX.p5.destroy(); CX.p5 = null; }
+        CX.p5 = new Chart(document.getElementById('cP5'), {
+          type: 'radar',
+          data: { labels: top8K.map(d => d.kc), datasets: [{ label: 'Laki-laki', data: top8K.map(d => d.kl), backgroundColor: 'rgba(5,150,105,.15)', borderColor: '#059669', pointRadius: 3.5, borderWidth: 2 }, { label: 'Perempuan', data: top8K.map(d => d.kp), backgroundColor: 'rgba(110,231,183,.15)', borderColor: '#34d399', pointRadius: 3.5, borderWidht: 2 }] },
+          options: { responsive: true, maintainAspectRatio: false, animation: { duration: AN() }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 9.5 } } }, datalabels: { display: false } }, scales: { r: { beginAtZero: true, ticks: { font: { size: 8.5 } }, pointLabels: { font: { size: 9.5, weight: '600' } } } } }
+        });
+      }
+    };
+
+    /* TAB INITIALIZERS */
+    function iM() {
+      origChartDefs.cM1(); origChartDefs.cM2(); origChartDefs.cM3(); origChartDefs.cM4(); origChartDefs.cM5();
+      const s = [...M].sort((a, b) => b.t - a.t);
+      document.getElementById('tM').innerHTML = s.map((d, i) => `<tr><td>${i + 1}</td><td style="font-weight:600">${d.k}</td><td>${fm(d.l)}</td><td>${fm(d.p)}</td><td style="font-weight:700">${fm(d.t)}</td><td><div style="display:flex;align-items:center;gap:6px"><div class="pb" style="flex:1"><div class="pf" style="width:${pc(d.t, sMT)}%;background:linear-gradient(90deg,#b45309,#f59e0b)"></div></div><span style="font-size:10px;min-width:35px">${pc(d.t, sMT)}%</span></div></td></tr>`).join('');
+    }
+
+    function iT() {
+      origChartDefs.cT1(); origChartDefs.cT2(); origChartDefs.cT3(); origChartDefs.cT4(); origChartDefs.cT5();
+      const ta = {}; T.forEach(d => { if (!ta[d.f]) ta[d.f] = { f: d.f, a: 0, b: 0, tot: 0 }; if (d.y === 21) ta[d.f].a += d.j; else ta[d.f].b += d.j; ta[d.f].tot += d.j; });
+      const all = Object.values(ta).sort((a, b) => b.tot - a.tot);
+      document.getElementById('tT').innerHTML = all.map((d, i) => {
+        const ch = d.b - d.a;
+        const badge = ch > 0 ? `<span style="color:#dc2626;font-weight:700">+${ch} Kasus</span>` : ch < 0 ? `<span style="color:#059669;font-weight:700">${ch} Kasus</span>` : `<span style="color:var(--tx2)">Tetap (0)</span>`;
+        return `<tr><td>${i + 1}</td><td style="font-weight:600">${d.f}</td><td>${d.a}</td><td>${d.b}</td><td style="font-weight:700">${d.tot}</td><td>${badge}</td></tr>`;
+      }).join('');
+    }
+
+    function iD() {
+      origChartDefs.cD1(); origChartDefs.cD2(); origChartDefs.cD3(); origChartDefs.cD4(); origChartDefs.cD5();
+      const s = [...D].sort((a, b) => b.k - a.k);
+      document.getElementById('tD').innerHTML = s.map((d, i) => `<tr><td>${i + 1}</td><td style="font-weight:600">${d.p}</td><td style="font-weight:700">${d.k}</td><td style="color:${d.m ? '#dc2626' : 'var(--tx2)'};font-weight:${d.m ? '700' : '400'}">${d.m}</td><td>${d.c}%</td><td><div style="display:flex;align-items:center;gap:6px"><div class="pb" style="flex:1"><div class="pf" style="width:${pc(d.k, sDK)}%;background:linear-gradient(90deg,#dc2626,#f87171)"></div></div><span style="font-size:10px;min-width:35px">${pc(d.k, sDK)}%</span></div></td></tr>`).join('');
+    }
+
+    function iH() {
+      origChartDefs.cH1(); origChartDefs.cH2(); origChartDefs.cH3(); origChartDefs.cH4(); origChartDefs.cH5();
+      document.getElementById('tHTable').innerHTML = H.map((d, i) => `<tr><td>${i + 1}</td><td>${d.kc}</td><td style="font-weight:600">${d.pk}</td><td>${fm(d.e)}</td><td style="font-weight:700">${fm(d.t)}</td><td><div style="display:flex;align-items:center;gap:6px"><div class="pb" style="flex:1"><div class="pf" style="width:${Math.min(d.pc, 100)}%;background:${d.pc >= 100 ? '#059669' : d.pc >= 90 ? '#0284c7' : '#d97706'}"></div></div><span style="font-size:10px;min-width:35px">${d.pc.toFixed(1)}%</span></div></td></tr>`).join('');
+    }
+
+    function iP() {
+      origChartDefs.cP1(); origChartDefs.cP2(); origChartDefs.cP3(); origChartDefs.cP4(); origChartDefs.cP5();
+      document.getElementById('tP').innerHTML = P.map((d, i) => `<tr><td>${i + 1}</td><td>${d.kc}</td><td style="font-weight:600">${d.pk}</td><td>${fm(d.td)}</td><td>${d.kl}</td><td>${d.kp}</td><td style="font-weight:700">${d.tt}</td></tr>`).join('');
+    }
+
+    /* ================================================================
+       DYNAMIC CHART TYPE SWITCHER FOR ANY VISUALIZATION
+       ================================================================ */
+    function switchChartType(canvasId, targetType) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+
+      const centerText = document.getElementById(canvasId + 'v');
+      const centerOverlay = centerText ? centerText.parentElement : null;
+
+      if (targetType === 'default') {
+        if (origChartDefs[canvasId]) {
+          const old = Chart.getChart(canvas);
+          if (old) old.destroy();
+          origChartDefs[canvasId]();
+          if (centerOverlay) centerOverlay.style.display = '';
+          return;
+        } else if (canvasId.startsWith('cAuto') && typeof renderCustomAutoDashboard === 'function') {
+          renderCustomAutoDashboard();
+          if (centerOverlay) centerOverlay.style.display = '';
+          return;
+        }
+      }
+
+      let curr = Chart.getChart(canvas);
+      if (!curr) {
+        if (origChartDefs[canvasId]) {
+          origChartDefs[canvasId]();
+          curr = Chart.getChart(canvas);
+        }
+      }
+      if (!curr) return;
+
+      let labels = [...(curr.data.labels || [])];
+      const isBubble = curr.config.type === 'bubble';
+      const origDatasets = curr.data.datasets;
+
+      if (isBubble && (!labels.length || labels.length === 0)) {
+        labels = origDatasets[0].data.map(p => p.k || p.pk || 'Item');
+      }
+
+      const isRadial = ['doughnut', 'pie', 'polarArea', 'radar'].includes(targetType);
+      const isHBar = targetType === 'horizontalBar';
+      const effectiveType = isHBar ? 'bar' : targetType;
+
+      // Toggle center overlay: show only for doughnut on charts with center holes, hide for bar/line/etc.
+      if (centerOverlay) {
+        if (targetType === 'doughnut' && (canvasId === 'cM2' || canvasId === 'cT2' || canvasId === 'cP2')) {
+          centerOverlay.style.display = '';
+        } else {
+          centerOverlay.style.display = 'none';
+        }
+      }
+
+      const newDatasets = origDatasets.map((ds, dsIdx) => {
+        let dataValues;
+        if (isBubble) {
+          dataValues = ds.data.map(p => typeof p.y === 'number' ? p.y : (typeof p.x === 'number' ? p.x : 0));
+        } else {
+          dataValues = [...ds.data];
+        }
+
+        let bgColors = ds.backgroundColor;
+        let borderColors = ds.borderColor;
+
+        if (isRadial) {
+          if (Array.isArray(ds.backgroundColor) && ds.backgroundColor.length === dataValues.length) {
+            bgColors = ds.backgroundColor;
+          } else {
+            bgColors = getThemeColors('rainbow', dataValues.length);
+          }
+          borderColors = '#ffffff';
+        } else if (targetType === 'line') {
+          const mainColor = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[0] : (ds.borderColor || '#3b82f6');
+          bgColors = (typeof mainColor === 'string' && mainColor.startsWith('#')) ? mainColor + '33' : 'rgba(59,130,246,0.15)';
+          borderColors = (typeof mainColor === 'string' && mainColor.length >= 7) ? mainColor : '#3b82f6';
+        } else if (isHBar || targetType === 'bar') {
+          if (Array.isArray(ds.backgroundColor) && ds.backgroundColor.length === dataValues.length) {
+            bgColors = ds.backgroundColor;
+          } else {
+            const palette = ['#3b82f6', '#059669', '#d97706', '#7c3aed', '#dc2626'][dsIdx % 5];
+            bgColors = ds.backgroundColor || palette;
+          }
+          borderColors = undefined;
+        }
+
+        return {
+          label: ds.label || `Data ${dsIdx + 1}`,
+          data: dataValues,
+          backgroundColor: bgColors,
+          borderColor: borderColors,
+          borderWidth: targetType === 'line' ? 2.5 : 1,
+          fill: targetType === 'line',
+          tension: targetType === 'line' ? 0.35 : 0,
+          borderRadius: (targetType === 'bar' || isHBar) ? 4 : 0,
+          pointRadius: targetType === 'line' ? 3.5 : (targetType === 'radar' ? 3 : 0)
+        };
+      });
+
+      const newOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: AN() },
+        plugins: {
+          legend: {
+            display: isRadial || newDatasets.length > 1,
+            position: 'bottom',
+            labels: { boxWidth: 10, font: { size: 9.5 } }
+          },
+          tooltip: {
+            enabled: true,
+            callbacks: {
+              label: c => `${c.dataset.label || c.label || ''}: ${typeof c.raw === 'number' ? (c.raw < 10 && String(c.raw).includes('.') ? c.raw + '%' : fm(c.raw)) : c.raw}`
+            }
+          },
+          datalabels: {
+            display: (targetType === 'bar' || isHBar) && labels.length <= 12,
+            color: ctx => {
+              const bg = Array.isArray(ctx.dataset.backgroundColor) ? ctx.dataset.backgroundColor[ctx.dataIndex] : ctx.dataset.backgroundColor;
+              return (bg === '#e2e8f0' || bg === '#c4b5fd' || bg === '#a7f3d0' || bg === '#6ee7b7') ? '#1e293b' : '#ffffff';
+            },
+            font: { weight: 'bold', size: 9 },
+            anchor: 'end',
+            align: 'start',
+            formatter: v => typeof v === 'number' && v > 0 ? (v < 10 && String(v).includes('.') ? v.toFixed(1) + '%' : fm(v)) : ''
+          }
+        }
+      };
+
+      if (targetType === 'doughnut') {
+        newOptions.cutout = '65%';
+      }
+
+      if (isRadial) {
+        if (targetType === 'radar' || targetType === 'polarArea') {
+          newOptions.scales = {
+            r: {
+              beginAtZero: true,
+              ticks: { font: { size: 8.5 } },
+              pointLabels: { font: { size: 9.5, weight: '600' } }
+            }
+          };
+        }
+      } else {
+        newOptions.indexAxis = isHBar ? 'y' : 'x';
+        newOptions.scales = {
+          x: {
+            grid: { display: isHBar },
+            ticks: { maxRotation: isHBar ? 0 : 45, font: { size: 9 } }
+          },
+          y: {
+            grid: { display: !isHBar, color: 'rgba(255,255,255,.06)' },
+            ticks: { font: { size: 9 } }
+          }
+        };
+      }
+
+      curr.destroy();
+      const newChart = new Chart(canvas, {
+        type: effectiveType,
+        data: {
+          labels: labels,
+          datasets: newDatasets
+        },
+        options: newOptions
+      });
+
+      let chartKey = canvasId.replace(/^c([A-Z])(\d)$/, (m, letter, num) => letter.toLowerCase() + num);
+      if (canvasId.startsWith('cAuto')) {
+        chartKey = 'customAuto' + canvasId.replace('cAuto', '');
+      }
+      if (CX[chartKey] !== undefined) {
+        CX[chartKey] = newChart;
+      }
+    }
+
+    function togglePasteArea() {
+      const p = document.getElementById('pasteArea');
+      if (p) p.style.display = p.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function handlePasteSubmit() {
+      const txt = document.getElementById('csvTextInput').value.trim();
+      if (!txt) { alert('Harap masukkan atau tempelkan data CSV terlebih dahulu.'); return; }
+      loadCustomCSV(txt, 'Dataset Tempelan CSV');
+      togglePasteArea();
+    }
+
+    function loadDemoDataset(type) {
+      if (type === 'stunting') {
+        loadCustomCSV(DEMO_STUNTING, 'Kasus Stunting Balita Jawa Barat 2024');
+      } else if (type === 'ispa') {
+        loadCustomCSV(DEMO_ISPA, 'Kasus ISPA Kota Bandung 2024');
+      }
+    }
+
+    function loadCustomCSV(text, name, saveLocal = true) {
+      const parsed = parseCSV(text);
+      if (!parsed || parsed.rows.length === 0) {
+        alert('Gagal membaca format CSV. Pastikan data memiliki header kolom dan baris data yang teratur.');
+        return;
+      }
+      const detected = detectColumnTypes(parsed.headers, parsed.rows);
+      customDS = {
+        name: name || 'Dataset Kustom',
+        headers: parsed.headers,
+        rows: parsed.rows,
+        numCols: detected.numCols,
+        catCols: detected.catCols,
+        rawText: text
+      };
+
+      if (saveLocal) {
+        try {
+          localStorage.setItem('visdat_custom_ds', JSON.stringify({ name: customDS.name, text: text }));
+        } catch (e) { }
+      }
+
+      // Populate Selects
+      const xSel = document.getElementById('cstXCol');
+      const ySel = document.getElementById('cstYCol');
+      if (xSel && ySel) {
+        xSel.innerHTML = customDS.headers.map((h, i) => `<option value="${i}">${h}</option>`).join('');
+        if (customDS.catCols.length) xSel.value = customDS.catCols[0].index;
+        else xSel.value = 0;
+
+        ySel.innerHTML = customDS.headers.map((h, i) => `<option value="${i}">${h}</option>`).join('');
+        if (customDS.numCols.length) ySel.value = customDS.numCols[0].index;
+        else if (customDS.headers.length > 1) ySel.value = 1;
+        else ySel.value = 0;
+      }
+
+      // Update Status Banner
+      const st = document.getElementById('uploadStatus');
+      if (st) {
+        st.style.display = 'flex';
+        st.style.background = 'rgba(2,132,199,0.1)';
+        st.style.border = '1px solid #0284c7';
+        st.style.color = 'var(--tx)';
+        st.innerHTML = `<div><i class="fas fa-check-circle" style="color:#0284c7;margin-right:6px"></i> <strong>Dataset Aktif:</strong> ${customDS.name} (${fm(customDS.rows.length)} baris, ${customDS.headers.length} kolom terdeteksi)</div><button class="btn bs" style="padding:2px 8px;font-size:10px" onclick="resetCustomDataset()"><i class="fas fa-trash-alt"></i> Hapus</button>`;
+      }
+
+      const badge = document.getElementById('customDsBadge');
+      if (badge) badge.textContent = customDS.name;
+
+      document.getElementById('customStudioArea').style.display = 'block';
+
+      // Add to dataset tab dropdown
+      let opt = document.querySelector('#tSel option[value="custom"]');
+      if (!opt) {
+        opt = document.createElement('option');
+        opt.value = 'custom';
+        document.getElementById('tSel').appendChild(opt);
+      }
+      opt.textContent = `★ ${customDS.name} (Unggahan)`;
+
+      // Add to vTabs in Visualisasi tab
+      const vtBtn = document.getElementById('vtCustomBtn');
+      if (vtBtn) {
+        vtBtn.style.display = 'inline-flex';
+        vtBtn.textContent = '';
+        vtBtn.innerHTML = `<span class="ticon" style="background:#0284c7"></span>${customDS.name.length > 15 ? customDS.name.slice(0, 14) + '…' : customDS.name}`;
+        vtBtn.onclick = () => nav('upload');
+      }
+
+      cstP = 1;
+      renderCustomMainChart();
+      renderCustomAutoDashboard();
+      renderCustomTable();
+    }
+
+    function getAggregatedData(ds, xIdx, yIdx, aggType, sortLimit) {
+      const map = new Map();
+      ds.rows.forEach(r => {
+        const key = String(r[xIdx] || 'Lainnya').trim();
+        const val = yIdx >= 0 ? (parseNum(r[yIdx]) || 0) : 1;
+        if (!map.has(key)) map.set(key, { sum: 0, count: 0 });
+        const item = map.get(key);
+        item.sum += val;
+        item.count += 1;
+      });
+
+      let list = [];
+      if (aggType === 'raw') {
+        list = ds.rows.map(r => ({
+          label: String(r[xIdx] || '').trim(),
+          val: yIdx >= 0 ? (parseNum(r[yIdx]) || 0) : 1
+        }));
+      } else {
+        for (let [label, item] of map.entries()) {
+          let val = item.sum;
+          if (aggType === 'avg') val = item.count ? (item.sum / item.count) : 0;
+          else if (aggType === 'count') val = item.count;
+          list.push({ label, val: Math.round(val * 100) / 100 });
+        }
+      }
+
+      if (sortLimit === 'top5') { list.sort((a, b) => b.val - a.val); list = list.slice(0, 5); }
+      else if (sortLimit === 'top10') { list.sort((a, b) => b.val - a.val); list = list.slice(0, 10); }
+      else if (sortLimit === 'top15') { list.sort((a, b) => b.val - a.val); list = list.slice(0, 15); }
+      else if (sortLimit === 'all_desc') { list.sort((a, b) => b.val - a.val); }
+      else if (sortLimit === 'all_asc') { list.sort((a, b) => a.val - b.val); }
+
+      return list;
+    }
+
+    function getThemeColors(palette, count) {
+      const palettes = {
+        blue: ['#1e40af', '#2563eb', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe'],
+        green: ['#065f46', '#047857', '#059669', '#10b981', '#34d399', '#6ee7b7'],
+        red: ['#991b1b', '#b91c1c', '#dc2626', '#ef4444', '#f87171', '#fca5a5'],
+        purple: ['#5b21b6', '#6d28d9', '#7c3aed', '#8b5cf6', '#a78bfa', '#c4b5fd'],
+        amber: ['#92400e', '#b45309', '#d97706', '#f59e0b', '#fbbf24', '#fde68a'],
+        rainbow: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#14b8a6', '#6366f1']
+      };
+      const base = palettes[palette] || palettes.blue;
+      if (count <= base.length) return base.slice(0, count);
+      const result = [];
+      for (let i = 0; i < count; i++) result.push(base[i % base.length]);
+      return result;
+    }
+
+    function renderCustomKPI() {
+      if (!customDS) return;
+      const totalRows = customDS.rows.length;
+      const yIdx = +(document.getElementById('cstYCol')?.value ?? (customDS.numCols[0]?.index ?? 0));
+      const yName = customDS.headers[yIdx] || 'Nilai';
+
+      let totalVal = 0, maxVal = -Infinity, minVal = Infinity, countValid = 0;
+      customDS.rows.forEach(r => {
+        const v = parseNum(r[yIdx]);
+        if (!isNaN(v)) {
+          totalVal += v;
+          if (v > maxVal) maxVal = v;
+          if (v < minVal) minVal = v;
+          countValid++;
+        }
+      });
+      const avgVal = countValid ? (totalVal / countValid) : 0;
+      if (maxVal === -Infinity) maxVal = 0;
+      if (minVal === Infinity) minVal = 0;
+
+      const cards = [
+        { t: 'Total Baris Data', v: totalRows, s: `${customDS.name}`, i: 'fa-table', c1: '#0284c7', c2: '#38bdf8' },
+        { t: `Total ${yName}`, v: Math.round(totalVal), s: `Dari ${countValid} data numerik`, i: 'fa-chart-pie', c1: '#059669', c2: '#34d399' },
+        { t: `Rata-rata ${yName}`, v: Math.round(avgVal), s: `Rata-rata per entitas/baris`, i: 'fa-calculator', c1: '#7c3aed', c2: '#a78bfa' },
+        { t: `Nilai Tertinggi (${yName})`, v: Math.round(maxVal), s: `Min: ${Math.round(minVal)}`, i: 'fa-trophy', c1: '#d97706', c2: '#fbbf24' }
+      ];
+
+      document.getElementById('customKpiRow').innerHTML = cards.map(c => `
+    <div class="kpi" style="background:linear-gradient(135deg,${c.c1},${c.c2});color:#fff">
+      <div class="ic" style="background:rgba(255,255,255,.18)"><i class="fas ${c.i}"></i></div>
+      <div>
+        <h4>${c.t}</h4>
+        <div class="vl" data-tgt="${c.v}">0</div>
+        <div class="su">${c.s}</div>
+      </div>
+    </div>
+  `).join('');
+      setTimeout(() => document.querySelectorAll('#customKpiRow .vl').forEach(el => animC(el, +el.dataset.tgt)), 100);
+    }
+
+    function renderCustomMainChart() {
+      if (!customDS) return;
+      const chartType = document.getElementById('cstChartType').value;
+      const xIdx = +document.getElementById('cstXCol').value;
+      const yIdx = +document.getElementById('cstYCol').value;
+      const aggType = document.getElementById('cstAgg').value;
+      const sortLimit = document.getElementById('cstSortLimit').value;
+      const colorTheme = document.getElementById('cstColor').value;
+
+      const dataList = getAggregatedData(customDS, xIdx, yIdx, aggType, sortLimit);
+      const labels = dataList.map(d => d.label);
+      const values = dataList.map(d => d.val);
+      const colors = getThemeColors(colorTheme, dataList.length);
+
+      const xName = customDS.headers[xIdx] || 'Kategori';
+      const yName = customDS.headers[yIdx] || 'Nilai';
+      document.getElementById('customMainChartTitle').textContent = `${yName} menurut ${xName} (${chartType.toUpperCase()})`;
+
+      if (CX.customMain) { CX.customMain.destroy(); CX.customMain = null; }
+
+      const isHBar = chartType === 'horizontalBar';
+      const effectiveType = isHBar ? 'bar' : chartType;
+      const isRadial = ['pie', 'doughnut', 'polarArea', 'radar'].includes(chartType);
+
+      CX.customMain = new Chart(document.getElementById('cCustomMain'), {
+        type: effectiveType,
+        data: {
+          labels: labels,
+          datasets: [{
+            label: yName,
+            data: values,
+            backgroundColor: isRadial ? colors : (chartType === 'line' ? 'rgba(59,130,246,0.15)' : colors),
+            borderColor: chartType === 'line' ? colors[0] : (isHBar || chartType === 'bar' ? undefined : '#fff'),
+            borderWidth: chartType === 'line' ? 2.5 : 1,
+            fill: chartType === 'line',
+            tension: chartType === 'line' ? 0.35 : 0,
+            borderRadius: (chartType === 'bar' || isHBar) ? 4 : 0
+          }]
+        },
+        options: {
+          indexAxis: isHBar ? 'y' : 'x',
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: AN() },
+          plugins: {
+            legend: { display: isRadial, position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } },
+            tooltip: { callbacks: { label: c => `${c.label || ''}: ${fm(c.raw)}` } },
+            datalabels: {
+              display: isHBar || (chartType === 'bar' && labels.length <= 12),
+              color: '#fff',
+              font: { weight: 'bold', size: 9.5 },
+              anchor: 'end',
+              align: 'start',
+              formatter: v => v > 0 ? fm(v) : ''
+            }
+          },
+          scales: isRadial ? {} : {
+            x: { grid: { display: false }, ticks: { maxRotation: 45, font: { size: 9.5 } } },
+            y: { grid: { color: 'rgba(255,255,255,.06)' }, ticks: { font: { size: 9.5 } } }
+          }
+        }
+      });
+
+      renderCustomKPI();
+    }
+
+    function renderCustomAutoDashboard() {
+      if (!customDS) return;
+      const xIdx = customDS.catCols.length ? customDS.catCols[0].index : 0;
+      const yIdx = customDS.numCols.length ? customDS.numCols[0].index : (customDS.headers.length > 1 ? 1 : 0);
+      const xName = customDS.headers[xIdx] || 'Kategori';
+      const yName = customDS.headers[yIdx] || 'Nilai';
+
+      // 1. Top 10 Horizontal Bar
+      const top10 = getAggregatedData(customDS, xIdx, yIdx, 'sum', 'top10');
+      const cols1 = grdArr(top10, '#0284c7', '#38bdf8');
+      document.getElementById('cAutoTitle1').innerHTML = `<span class="dot" style="background:#0284c7"></span> Top 10 ${yName} (${xName})`;
+      if (CX.customAuto1) { CX.customAuto1.destroy(); CX.customAuto1 = null; }
+      CX.customAuto1 = new Chart(document.getElementById('cAuto1'), {
+        type: 'bar',
+        data: {
+          labels: top10.map(d => d.label),
+          datasets: [{ label: yName, data: top10.map(d => d.val), backgroundColor: cols1, borderRadius: 4 }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: AN() },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => `${fm(c.raw)}` } },
+            datalabels: { display: true, color: '#fff', font: { weight: 'bold', size: 9 }, anchor: 'end', align: 'start', formatter: v => fm(v) }
+          },
+          scales: { x: { grid: { display: false } }, y: { grid: { display: false }, ticks: { font: { size: 9 } } } }
+        }
+      });
+
+      // 2. Top 5 Donut + Lainnya
+      const allSorted = getAggregatedData(customDS, xIdx, yIdx, 'sum', 'all_desc');
+      const top5 = allSorted.slice(0, 5);
+      const rem = allSorted.slice(5).reduce((acc, d) => acc + d.val, 0);
+      const donutLabels = top5.map(d => d.label);
+      const donutValues = top5.map(d => d.val);
+      const donutColors = ['#059669', '#10b981', '#34d399', '#6ee7b7', '#a7f3d0'];
+      if (rem > 0) {
+        donutLabels.push('Lainnya');
+        donutValues.push(rem);
+        donutColors.push('#94a3b8');
+      }
+      document.getElementById('cAutoTitle2').innerHTML = `<span class="dot" style="background:#059669"></span> Proporsi Top 5 vs Lainnya`;
+      if (CX.customAuto2) { CX.customAuto2.destroy(); CX.customAuto2 = null; }
+      CX.customAuto2 = new Chart(document.getElementById('cAuto2'), {
+        type: 'doughnut',
+        data: {
+          labels: donutLabels,
+          datasets: [{ data: donutValues, backgroundColor: donutColors, borderWidth: 2, borderColor: '#0f172a' }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          animation: { duration: AN() },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 9 } } },
+            tooltip: { callbacks: { label: c => `${c.label}: ${fm(c.raw)}` } },
+            datalabels: { display: false }
+          }
+        }
+      });
+
+      // 3. Line Distribution Chart
+      const lineData = allSorted.slice(0, 12);
+      document.getElementById('cAutoTitle3').innerHTML = `<span class="dot" style="background:#7c3aed"></span> Tren Sebaran Nilai`;
+      if (CX.customAuto3) { CX.customAuto3.destroy(); CX.customAuto3 = null; }
+      CX.customAuto3 = new Chart(document.getElementById('cAuto3'), {
+        type: 'line',
+        data: {
+          labels: lineData.map(d => d.label),
+          datasets: [{
+            label: yName,
+            data: lineData.map(d => d.val),
+            borderColor: '#7c3aed',
+            backgroundColor: 'rgba(124,58,237,0.12)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: AN() },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => `${fm(c.raw)}` } },
+            datalabels: { display: false }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxRotation: 40, font: { size: 8.5 } } },
+            y: { grid: { color: 'rgba(255,255,255,.06)' }, ticks: { font: { size: 9 } } }
+          }
+        }
+      });
+    }
+
+    function renderCustomTable() {
+      if (!customDS) return;
+      const h = customDS.headers;
+      const q = (document.getElementById('cstSrch')?.value || '').toLowerCase();
+      cstHd = h;
+      let f = customDS.rows;
+      if (q) f = f.filter(r => r.some(c => String(c).toLowerCase().includes(q)));
+      if (cstSc >= 0) {
+        f.sort((a, b) => {
+          const va = parseNum(a[cstSc]) || a[cstSc], vb = parseNum(b[cstSc]) || b[cstSc];
+          return va < vb ? (cstSa ? -1 : 1) : va > vb ? (cstSa ? 1 : -1) : 0;
+        });
+      }
+      cstD2 = f;
+      const tp = Math.ceil(f.length / PG) || 1;
+      if (cstP > tp) cstP = tp;
+      const st = (cstP - 1) * PG;
+      const pg = f.slice(st, st + PG);
+      document.getElementById('cstH').innerHTML = `<tr>${h.map((x, i) => `<th onclick="cstSc===${i}?cstSa=!cstSa:(cstSc=${i},cstSa=true);renderCustomTable()">${x} ${cstSc === i ? (cstSa ? '&#9650;' : '&#9660;') : ''}</th>`).join('')}</tr>`;
+      document.getElementById('cstB').innerHTML = pg.length ? pg.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${h.length}" style="text-align:center;padding:26px;color:var(--tx2)">Tidak ada data cocok</td></tr>`;
+      document.getElementById('cstPg').innerHTML = `<button ${cstP <= 1 ? 'disabled' : ''} onclick="cstP--;renderCustomTable()">Sebelumnya</button><span>Hal ${cstP}/${tp} (${f.length} baris)</span><button ${cstP >= tp ? 'disabled' : ''} onclick="cstP++;renderCustomTable()">Selanjutnya</button>`;
+    }
+
+    function dlCustomCSV() {
+      if (!customDS) return;
+      let csv = '\uFEFF' + customDS.headers.join(';') + '\n';
+      customDS.rows.forEach(r => csv += r.join(';') + '\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'data_' + customDS.name.replace(/\s+/g, '_') + '.csv';
+      a.click();
+    }
+
+    function resetCustomDataset() {
+      if (!confirm('Apakah Anda yakin ingin menghapus dataset unggahan ini?')) return;
+      customDS = null;
+      try { localStorage.removeItem('visdat_custom_ds'); } catch (e) { }
+      if (CX.customMain) { CX.customMain.destroy(); CX.customMain = null; }
+      if (CX.customAuto1) { CX.customAuto1.destroy(); CX.customAuto1 = null; }
+      if (CX.customAuto2) { CX.customAuto2.destroy(); CX.customAuto2 = null; }
+      if (CX.customAuto3) { CX.customAuto3.destroy(); CX.customAuto3 = null; }
+      document.getElementById('customStudioArea').style.display = 'none';
+      const st = document.getElementById('uploadStatus');
+      if (st) st.style.display = 'none';
+      const cOpt = document.querySelector('#tSel option[value="custom"]');
+      if (cOpt) cOpt.remove();
+      const vtBtn = document.getElementById('vtCustomBtn');
+      if (vtBtn) vtBtn.style.display = 'none';
+      const fInput = document.getElementById('csvFileInput');
+      if (fInput) fInput.value = '';
+      const tInput = document.getElementById('csvTextInput');
+      if (tInput) tInput.value = '';
+    }
+
+    function initUpload() {
+      if (customDS) {
+        setTimeout(() => {
+          if (CX.customMain) CX.customMain.resize();
+          if (CX.customAuto1) CX.customAuto1.resize();
+          if (CX.customAuto2) CX.customAuto2.resize();
+          if (CX.customAuto3) CX.customAuto3.resize();
+        }, 50);
+      }
+    }
+
+    /* INIT */
+    addEventListener('DOMContentLoaded', () => {
+      Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
+      Chart.defaults.color = '#94a3b8';
+      Chart.defaults.scale.grid.color = 'rgba(255,255,255,.06)';
+      Chart.defaults.plugins.legend.labels.usePointStyle = true;
+      Chart.defaults.plugins.legend.labels.pointStyle = 'circle';
+      Chart.register(ChartDataLabels);
+      Chart.defaults.plugins.datalabels = { display: false };
+      renderKPI(); renderSum(); renderFnd(); renderGeoMap();
+
+      // Setup drag & drop for upload zone
+      const dz = document.getElementById('dropZone');
+      if (dz) {
+        ['dragenter', 'dragover'].forEach(n => dz.addEventListener(n, e => {
+          e.preventDefault();
+          dz.style.borderColor = '#0284c7';
+          dz.style.background = 'rgba(2,132,199,0.06)';
+        }));
+        ['dragleave', 'drop'].forEach(n => dz.addEventListener(n, e => {
+          e.preventDefault();
+          dz.style.borderColor = 'var(--bd)';
+          dz.style.background = 'var(--bg)';
+        }));
+        dz.addEventListener('drop', e => {
+          e.preventDefault();
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+            handleFileSelect({ target: { files: e.dataTransfer.files } });
+          }
+        });
+      }
+
+    });
+  </script>
+</body>
+
+</html>
